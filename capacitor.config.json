@@ -1,0 +1,17 @@
+{
+  "appId": "com.level29ent.cinnamonssnackdash",
+  "appName": "Cinnamon's Snack Dash",
+  "webDir": "dist",
+  "backgroundColor": "#fff5df",
+  "ios": {
+    "contentInset": "never",
+    "allowsLinkPreview": false,
+    "scrollEnabled": false
+  },
+  "android": {
+    "allowMixedContent": false,
+    "allowBackup": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  }
+}
