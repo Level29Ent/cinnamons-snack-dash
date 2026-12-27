@@ -2,7 +2,7 @@
 :root{font-family:ui-rounded,"SF Pro Rounded",Nunito,"Varela Round","Trebuchet MS",system-ui,sans-serif;color:#68432f;background:#ffe8c7;font-synthesis:none;--ink:#68432f;--shadow:#edcfac}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;width:100%;height:100%;overflow:hidden}
-body{background:radial-gradient(circle at 10% 15%,#fff6d9 0,transparent 35%),radial-gradient(circle at 90% 80%,#f8d5e7 0,transparent 40%),linear-gradient(135deg,#ffe9c5,#ffdfc2);touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{background:#b58a59;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 button{font:inherit;color:inherit;cursor:pointer;border:0;touch-action:manipulation}
 button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #7655b5;outline-offset:3px}
 button:active{transform:translateY(2px)}
@@ -37,7 +37,7 @@ h1 span{color:#e68143;display:block;font-size:43px;text-shadow:0 3px 0 #ffe0a6}
 .primary{background:#f5a04e;color:#fff;box-shadow:0 4px 0 #d77d32;text-shadow:0 1px 1px rgba(120,60,20,.2)}
 .secondary{background:#e6dcfa;color:#68518f;box-shadow:0 4px 0 #cbbce9}
 .wide{width:100%}
-.play-main{width:100%;background:linear-gradient(110deg,#f49a48,#f5ad50);color:#fff;min-height:78px;padding:10px 15px;border-radius:23px;box-shadow:0 5px 0 #d97e32;text-align:left;justify-content:flex-start;gap:13px}
+.play-main{width:100%;background:#a95f43;color:#fff;min-height:78px;padding:10px 15px;border-radius:23px;box-shadow:0 5px 0 #d97e32;text-align:left;justify-content:flex-start;gap:13px}
 .button-icon{display:grid;place-items:center;width:46px;height:46px;border-radius:16px;background:rgba(255,255,255,.25);font-size:23px;flex:none}
 .play-main b{display:block;font-size:25px;line-height:1.1;text-shadow:0 1px 1px #c87530}
 .play-main small{display:block;font-size:13px;margin-top:3px;font-weight:700}
@@ -202,3 +202,97 @@ h1 span{color:#e68143;display:block;font-size:43px;text-shadow:0 3px 0 #ffe0a6}
  .home-bottom .best,.big-sound{min-height:40px}
  .scene-label{display:none}
 }
+
+/* Handcrafted storybook interface: paper, painted wood, felt, and slate. */
+:root{
+ --ink:#513827;--wood:#a87545;
+ --grain:url("./paper-grain.png");
+ --woodgrain:repeating-linear-gradient(3deg,transparent 0 5px,rgba(91,52,25,.07) 6px 7px,transparent 8px 13px,rgba(255,239,195,.13) 14px 15px,transparent 16px 23px);
+ font-family:Georgia,"Palatino Linotype","Book Antiqua","Trebuchet MS",serif;
+ color:var(--ink);background:#b58a59;
+}
+html body{background:var(--grain),repeating-linear-gradient(0deg,#a97c4e 0 75px,#8e633d 76px 78px),#a97c4e}
+#app{background:var(--grain),#f1e4c5;border-color:#795332}
+.topbar{background:var(--grain),var(--woodgrain),#d8b27d;border-bottom:2px solid #795332;box-shadow:0 2px 0 #efd6a8;margin-bottom:8px;padding-bottom:8px}
+.brand{font-family:Georgia,serif;color:#513827}
+.brand b{color:#75432b;font-style:italic}
+.brand img{border:2px solid #795332;border-radius:7px;box-shadow:0 2px 0 #795332}
+.star-wallet,.hud-pill,.best{
+ background:var(--grain),repeating-linear-gradient(115deg,transparent 0 17px,rgba(255,255,255,.025) 18px 19px),#3e4b43;
+ color:#f5e8c8;border:3px solid #9b6c40;border-radius:6px;
+ box-shadow:0 0 0 1px #5e402b,0 3px 0 1px #795332,0 5px 5px rgba(75,48,28,.18);
+ text-shadow:0 1px 0 rgba(0,0,0,.25);
+}
+.star-wallet>span,.earned>span{color:#efd18b;text-shadow:none}
+.icon-button,.btn{
+ border:1.5px solid #68472e;border-radius:7px;
+ background:var(--grain),var(--woodgrain),#e3c99c;
+ color:#513827;
+ box-shadow:inset 0 1px 0 rgba(255,245,215,.65),inset 0 -2px 0 rgba(100,62,30,.15),0 3px 0 #795332,0 5px 5px rgba(75,48,28,.18);
+ transition:transform .1s,box-shadow .1s;
+}
+.btn:hover{filter:brightness(1.04)}
+button:active:not(:disabled){transform:translateY(3px);box-shadow:inset 0 2px 2px rgba(75,48,28,.2),0 0 0 #795332}
+.hero-scene:active{box-shadow:0 1px 0 #795332}
+.play-main,.primary{
+ background:var(--grain),var(--woodgrain),#a95f43;
+ color:#fff3d4;border:2px solid #603e2b;border-radius:8px;
+ box-shadow:inset 0 0 0 3px rgba(255,235,190,.12),inset 0 -3px 0 rgba(70,38,22,.2),0 4px 0 #68432d,0 6px 7px rgba(75,48,28,.2);
+}
+.play-main b{text-shadow:0 2px 1px #603e2b;font-family:Georgia,serif}
+.button-icon{background:#f0dfb8;color:#8e5138;border:1px solid #6f4930;border-radius:5px;font-size:19px}
+.free-play,.left,.right{background:var(--grain),var(--woodgrain),#a9b28b;color:#3d4430}
+.closet-button,.secondary{background:var(--grain),var(--woodgrain),#b9a9b5;color:#493b49}
+.jump{background:var(--grain),var(--woodgrain),#d4a18a;color:#513827}
+.control,.home-grid .btn{border-radius:7px}
+.welcome{padding:5px 8px 7px;background:var(--grain),#f5e9cc;border-bottom:1px dashed #b99b70}
+.eyebrow{color:#806044;letter-spacing:1.3px;font-family:ui-rounded,"Trebuchet MS",sans-serif}
+h1{font-family:Georgia,"Palatino Linotype",serif;color:#593d2b;letter-spacing:-.7px}
+h1 span{color:#a65e3d;text-shadow:1px 2px 0 #dfc69b;font-style:italic}
+.welcome p,.room-heading p{color:#73563e}
+.hero-scene,.room-scene,.game-stage{
+ border:6px solid #b88a53;border-radius:8px;
+ outline:1.5px solid #68472e;outline-offset:-1px;
+ box-shadow:inset 0 0 0 2px #795332,0 4px 0 #795332,0 7px 10px rgba(75,48,28,.22);
+}
+.scene-label,.happiness,.combo{
+ background:var(--grain),#f3e5c5;color:#593d2b;
+ border:1px solid #795332;border-radius:4px;
+ box-shadow:0 2px 3px rgba(75,48,28,.2);
+}
+.happiness{color:#965744}.happiness span{color:#593d2b}
+.combo{background:var(--grain),#3e4b43;color:#f5e8c8;border:3px solid #9b6c40;border-radius:5px}
+.hero-sticker{background:#b77c50;border:2px dashed #f3e5c5;border-radius:50%;color:#f5dfaa;box-shadow:0 2px 3px #68472e;outline:2px solid #795332}
+.best small{color:#e4d5b5}
+.footer{border-top:1px dashed #c1a77d;margin-top:4px}
+.offline-note{color:#73563e;font-size:11px}
+.parents-button{background:var(--grain),#e5d2ac;border:1px solid #92704d;border-radius:4px;color:#593d2b}
+.play-hint{color:#73563e}
+.closet-tabs,.parent-tabs{background:var(--grain),#d8bf96;border:1px solid #a17b51;border-radius:6px}
+.closet-tabs button,.parent-tabs button{border-radius:4px;color:#593d2b}
+.closet-tabs button.selected,.parent-tabs .selected{background:var(--grain),#f5e8c9;box-shadow:inset 0 0 0 1px #92704d;color:#593d2b}
+.item-card{background:var(--grain),#f7ecd1;border:1.5px solid #9b754e;border-radius:6px;box-shadow:0 3px 0 #a17b51;padding:5px}
+.item-art{border:1px solid rgba(121,83,50,.45);border-radius:3px;background-image:var(--grain)}
+.item-card.equipped{border:2px solid #526c4d;background:var(--grain),#e1e2bd;box-shadow:0 3px 0 #526c4d}
+.item-price{background:#3e4b43;color:#f5e8c8;border-radius:3px;border:1px solid #795332;padding:2px 8px}
+.item-price>span{color:#efd18b}
+.equipped .item-price{background:#627c54;color:#fff3d4}
+.check{color:#3d4430;font-weight:900;text-shadow:0 0 3px #fff3d4}
+.overlay{background:rgba(65,43,28,.58);backdrop-filter:none}
+.dialog{background:var(--grain),#f3e5c5;border:5px solid #a87848;outline:2px solid #68472e;border-radius:9px;box-shadow:0 8px 0 #68472e,0 18px 40px rgba(40,25,15,.35)}
+.dialog h2{font-family:Georgia,serif;color:#513827}
+.dialog p,.parent-content li{color:#654b36}
+.dialog-close{background:#e3c99c;border:1px solid #795332;border-radius:4px}
+.gate-question{color:#513827}
+.gate-answer{background:var(--grain),#3e4b43;color:#f5e8c8;border:3px solid #9b6c40;border-radius:5px}
+.number-pad button{background:var(--grain),var(--woodgrain),#e3c99c;border:1.5px solid #795332;border-radius:5px;box-shadow:0 2px 0 #795332;color:#513827}
+.parent-content{background:var(--grain),#faf0d8;border:1px dashed #b99b70;border-radius:4px}
+.parent-contact a,.text-button{color:#654b36}
+.result-stars{color:#9c6d2d}
+.result-grid div{background:#3e4b43;color:#f5e8c8;border:2px solid #9b6c40;border-radius:4px}
+.toast{background:var(--grain),#3e4b43;border:2px solid #a87848;border-radius:5px;color:#f5e8c8}
+.friends{background:var(--grain),#e8d7b3;border:1px dashed #a17b51;border-radius:5px;padding:4px 8px;gap:5px}
+.friends svg{width:34px;height:34px}
+.friends span{color:#654b36;font-size:11px}
+.cloud-icon path{fill:#f3e5c5;stroke:#66543c}
+@media(min-width:700px){#app{box-shadow:0 0 0 7px #795332,0 15px 70px rgba(40,25,15,.4);border-radius:12px}}

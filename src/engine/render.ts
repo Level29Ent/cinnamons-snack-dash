@@ -1,6 +1,7 @@
-import { Game, WIDTH, HEIGHT, RAINBOW, type Platform, type Particle } from './game.ts';
+import { Game, WIDTH, HEIGHT, type Platform, type Particle } from './game.ts';
 import { drawBackground, drawCat, drawTreat, drawToy, ellipse, rect, star, heart, cloud, type Ctx } from './art.ts';
 import type { SaveData } from '../closet.ts';
+import { wood, fabricPillow, drawRug, softShadow } from './environment.ts';
 
 export function viewTransform(cw:number,ch:number,width:number,height:number) {
   const scale=Math.min(cw/width,ch/height);
@@ -36,55 +37,62 @@ function drawPlatform(c:Ctx,p:Platform,theme:string):void {
   c.save();
   c.translate(p.x+p.w/2,p.y);
   const wobble=Math.sin(p.wobble*Math.PI*2)*p.wobble;
-  c.lineWidth=2.5;c.lineJoin='round';
-  const w=p.w;
-  ellipse(c,0,24,w*.48,7,'rgba(117,78,52,.10)');
+  c.lineWidth=1.7;c.lineJoin='round';
+  const w=p.w,ink='#684832';
+  softShadow(c,0,43,w*.48,6,.22);
   if(p.kind==='counter'){
-    const cabinet=theme==='fort'?'#a99bd8':theme==='rainbow'?'#f3b4cf':theme==='garden'?'#a8c98d':'#8fcfc0';
-    const edge=theme==='fort'?'#7d70b0':theme==='rainbow'?'#c984a5':theme==='garden'?'#759f60':'#5da99e';
-    rect(c,-w/2+7,8,w-14,37,8,cabinet,edge);
+    const cabinet=theme==='fort'?'#8e819f':theme==='rainbow'?'#b98570':theme==='garden'?'#8d9c65':'#829b80';
+    rect(c,-w/2+7,8,w-14,35,3,cabinet,ink);
     const doors=w>200?4:2;
     const dw=(w-26)/doors;
     for(let i=0;i<doors;i++){
       const x=-w/2+13+i*dw;
-      rect(c,x+2,14,dw-4,25,5,'rgba(255,255,255,.16)',edge);
-      ellipse(c,x+dw/2,23,2.5,2.5,'#fff6da');
+      rect(c,x+2,14,dw-4,24,2,'rgba(255,240,205,.08)','rgba(83,62,40,.65)');
+      rect(c,x+5,17,dw-10,18,1,'rgba(0,0,0,0)','rgba(255,237,201,.3)');
+      for(let j=0;j<4;j++){
+        c.beginPath();c.moveTo(x+7,19+j*5);
+        c.lineTo(x+dw-7,18+j*5);
+        c.strokeStyle='rgba(70,55,35,.12)';c.lineWidth=.8;c.stroke();
+      }
+      ellipse(c,x+dw/2,25,2.7,2.7,'#dfc38b',ink);
     }
-    rect(c,-w/2,-2,w,14,6,'#fff6df','#c99c70');
-    rect(c,-w/2+3,7,w-6,5,2,'#e8bc8c');
+    wood(c,-w/2,-2,w,13,'#d2a266',p.id+3,3);
   }else if(p.kind==='pillow'){
     c.scale(1+wobble*.06,1-wobble*.22);
-    c.beginPath();
-    c.moveTo(-w/2,-3);
-    c.quadraticCurveTo(0,-12,w/2,-3);
-    c.quadraticCurveTo(w/2-7,13,w/2+2,27);
-    c.quadraticCurveTo(0,36,-w/2-2,27);
-    c.quadraticCurveTo(-w/2+7,12,-w/2,-3);
-    c.closePath();
-    c.fillStyle=p.id===5?'#c5b2f2':'#f7b2cb';
-    c.fill();c.strokeStyle=p.id===5?'#9984cc':'#d88aa9';c.stroke();
-    c.beginPath();c.moveTo(-w/2+12,4);c.quadraticCurveTo(0,-1,w/2-12,4);
-    c.strokeStyle='rgba(255,255,255,.8)';c.setLineDash([4,5]);c.stroke();c.setLineDash([]);
-    heart(c,0,16,.65,'rgba(255,255,255,.85)');
+    fabricPillow(c,0,12,w,32,p.id===5?'#aaa0b8':'#cf9c8b');
   }else{
-    lineLegs(c,w);
-    c.beginPath();c.ellipse(0,5+wobble*5,w/2,12,0,0,Math.PI*2);
-    c.fillStyle='#fff5df';c.fill();
-    for(let i=0;i<6;i++){
-      c.beginPath();c.ellipse(0,5+wobble*5,w/2-3,10,0,i*Math.PI/3,(i+1)*Math.PI/3);
-      c.strokeStyle=RAINBOW[i];c.lineWidth=7;c.stroke();
+    const yy=wobble*5;
+    for(const side of [-1,1]){
+      c.beginPath();c.moveTo(side*(w/2-18),10);
+      c.lineTo(side*(w/2-10),34);
+      c.strokeStyle=ink;c.lineWidth=8;c.lineCap='round';c.stroke();
+      c.strokeStyle='#b88a53';c.lineWidth=5;c.stroke();
     }
-    ellipse(c,0,4+wobble*5,w/2-12,6,'#8c83c9');
-    star(c,0,4+wobble*5,5,'#fff4b0');
+    wood(c,-w/2+15,25,w-30,6,'#a97846',17,2);
+    ellipse(c,0,8+yy,w/2,12,'#a87845',ink);
+    ellipse(c,0,4+yy,w/2,12,'#d0a166',ink);
+    c.save();
+    c.beginPath();c.ellipse(0,4+yy,w/2-12,8,0,0,Math.PI*2);
+    c.fillStyle='#e6d4ac';c.fill();c.clip();
+    for(let x=-w/2;x<w/2;x+=4){
+      c.beginPath();c.moveTo(x,-6+yy);c.lineTo(x,15+yy);
+      c.strokeStyle='rgba(121,91,57,.28)';c.lineWidth=1;c.stroke();
+    }
+    for(let y=-5;y<15;y+=3){
+      c.beginPath();c.moveTo(-w/2,y+yy);c.lineTo(w/2,y+yy);
+      c.strokeStyle='rgba(255,244,213,.6)';c.lineWidth=1;c.stroke();
+    }
+    c.restore();
+    for(let i=0;i<24;i++){
+      const a=i/24*Math.PI*2;
+      c.beginPath();
+      c.moveTo(Math.cos(a)*(w/2-11),4+yy+Math.sin(a)*7);
+      c.lineTo(Math.cos(a+.08)*(w/2-3),4+yy+Math.sin(a+.08)*10);
+      c.strokeStyle=i%2?'#795638':'#f0dcb2';c.lineWidth=1.5;c.stroke();
+    }
+    star(c,0,4+yy,4.5,'#b67d60');
   }
   c.restore();
-}
-function lineLegs(c:Ctx,w:number):void {
-  c.strokeStyle='#8b79b7';c.lineWidth=5;c.lineCap='round';
-  c.beginPath();
-  c.moveTo(-w/2+18,10);c.lineTo(-w/2+10,32);
-  c.moveTo(w/2-18,10);c.lineTo(w/2-10,32);
-  c.stroke();
 }
 
 export function drawParticles(c:Ctx,particles:Particle[]):void {
@@ -125,7 +133,7 @@ export function renderGame(canvas:HTMLCanvasElement,g:Game,save:SaveData):void {
   }
   drawCat(c,cat.x,cat.y,{
     hat:save.hat,outfit:save.outfit,time:g.elapsed,squash:cat.squash,
-    airborne:true,facing:cat.facing,scale:.88,
+    airborne:true,facing:cat.facing,scale:.88,rising:cat.vy<0,happy:cat.rainbow>.8,
   });
   drawParticles(c,g.particles);
   c.save();
@@ -196,14 +204,13 @@ export class RoomScene {
     const c=fitCanvas(canvas,ROOM_W,ROOM_H);
     if(!c)return;
     sceneBackground(c,save.theme,ROOM_W,ROOM_H,this.time);
-    ellipse(c,200,259,145,30,'#fff4df','rgba(180,130,100,.2)');
-    ellipse(c,200,259,126,21,save.theme==='fort'?'#d8ccf5':'#f8d3c5');
+    drawRug(c,200,259,145,30,save.theme);
     for(const id of ['tree','box'])if(save.toys.includes(id)){
       const p=TOY_POSITIONS[id];
       drawToy(c,id,p.x,p.y,this.time,this.activeToy===id?this.toyTime:0);
     }
     const hop=this.joy>0?Math.abs(Math.sin((1.2-this.joy)*Math.PI/ .6))*19:0;
-    ellipse(c,200,253,43,8,'rgba(100,65,45,.13)');
+    softShadow(c,200,253,43,8,.25);
     drawCat(c,200,252-hop,{
       hat:save.hat,outfit:save.outfit,time:this.time,
       happy:this.joy>0,airborne:hop>3,scale:1.35,

@@ -50,9 +50,9 @@ try{
       await page.reload();
     }
     await page.locator('[data-action="dash"]').click();
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(900);
     await page.locator('[data-action="jump"]').click();
-    await page.waitForTimeout(350);
+    await page.waitForTimeout(300);
     await check('game');
     await page.screenshot({path:name==='mobile'?'preview-dash.png':`/tmp/cinnamon-check/${name}-dash.png`});
     await page.locator('[data-action="pause"]').click();
