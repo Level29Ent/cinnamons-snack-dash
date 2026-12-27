@@ -317,7 +317,7 @@ export class Game {
       this.particles.push({ x: item.x, y: item.y, vx: 0, vy: 0, life: .35, maxLife: .35, size: 25, color: '#ffffff', kind: 'ring', rotation: 0 });
     }
     this.texts.push({
-      x: item.x, y: item.y - 15,
+      x: item.x, y: item.y - 65,
       text: bonus ? `+${stars} ★  Combo!` : `+${stars} ★`,
       life: .95, color: bonus ? '#b34c91' : '#8b5422',
     });

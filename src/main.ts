@@ -2,7 +2,7 @@ import './style.css';
 import { Closet, ITEMS, type Category, type StorageLike } from './closet.ts';
 import { Game, WIDTH, HEIGHT, type Mode } from './engine/game.ts';
 import { AudioEngine } from './engine/audio.ts';
-import { RoomScene, ROOM_W, ROOM_H, renderGame, drawItem } from './engine/render.ts';
+import { RoomScene, ROOM_W, ROOM_H, renderGame, drawItem, canvasPoint } from './engine/render.ts';
 import { ParentUI } from './ui/parent.ts';
 import { friendsMarkup } from './ui/friends.ts';
 
@@ -76,15 +76,19 @@ function toast(message: string): void {
   toastTimer = window.setTimeout(() => el.classList.remove('show'), 2200);
 }
 
+function soundIcon(on:boolean):string {
+  return '<svg class="sound-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4Z" fill="currentColor"/>'+(on?'<path d="M15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/>':'<path d="m16 9 5 6m0-6-5 6"/>')+'</svg>';
+}
+
 function updateWallet(): void {
   document.querySelector('#wallet')!.textContent = String(closet.data.stars);
   const sound = document.querySelector<HTMLButtonElement>('.sound-button')!;
-  sound.textContent = closet.data.sound ? '🔊' : '🔇';
+  sound.innerHTML = soundIcon(closet.data.sound);
   sound.setAttribute('aria-label', closet.data.sound ? 'Turn sound off' : 'Turn sound on');
   sound.setAttribute('aria-pressed', String(closet.data.sound));
   const big = document.querySelector<HTMLButtonElement>('.big-sound');
   if (big) {
-    big.innerHTML = `<span aria-hidden="true">${closet.data.sound ? '🔊' : '🔇'}</span> Sound ${closet.data.sound ? 'On' : 'Off'}`;
+    big.innerHTML = `<span aria-hidden="true">${soundIcon(closet.data.sound)}</span> Sound ${closet.data.sound ? 'On' : 'Off'}`;
     big.setAttribute('aria-pressed', String(closet.data.sound));
   }
 }
@@ -152,7 +156,7 @@ function renderHome(): void {
         </button>
         <div class="home-grid">
           <button class="btn free-play" data-action="free">
-            <span class="tile-icon" aria-hidden="true">☁️</span><b>Cozy Free Play</b><small>No timer, just fun!</small>
+            <span class="tile-icon" aria-hidden="true"><svg class="cloud-icon" viewBox="0 0 48 36" aria-hidden="true"><path d="M12 30H37a9 9 0 0 0 1-18A13 13 0 0 0 13 11 9.5 9.5 0 0 0 12 30Z" fill="#fff" stroke="#78b9aa" stroke-width="2.5"/></svg></span><b>Cozy Free Play</b><small>No timer, just fun!</small>
           </button>
           <button class="btn closet-button" data-action="room">
             <span class="tile-icon" aria-hidden="true">🎀</span><b>Closet &amp; Room</b><small>Dress up &amp; play</small>
@@ -173,7 +177,7 @@ function renderPlay(): void {
     <section class="play">
       <div class="hud">
         <button class="icon-button pause-button" data-action="pause" aria-label="Pause game">Ⅱ</button>
-        <div class="hud-pill timer" aria-label="Time remaining"><span aria-hidden="true">${game.mode==='dash'?'⏱️':'☁️'}</span><b id="timer">${game.mode==='dash'?'60':'∞'}</b></div>
+        <div class="hud-pill timer" aria-label="Time remaining"><span aria-hidden="true">${game.mode==='dash'?'⏱️':'<svg class="cloud-icon" viewBox="0 0 48 36" aria-hidden="true"><path d="M12 30H37a9 9 0 0 0 1-18A13 13 0 0 0 13 11 9.5 9.5 0 0 0 12 30Z" fill="#fff" stroke="#78b9aa" stroke-width="2.5"/></svg>'}</span><b id="timer">${game.mode==='dash'?'60':'∞'}</b></div>
         <div class="hud-pill score" aria-label="Score"><span aria-hidden="true">🐾</span><b id="score">0</b></div>
         <div class="hud-pill earned" aria-label="Stars collected"><span aria-hidden="true">★</span><b id="earned">0</b></div>
       </div>
@@ -202,8 +206,8 @@ function renderPlay(): void {
     pointer=null;
     if (Math.hypot(dx,dy)>=22) game.swipe(dx,dy);
     else {
-      const r=canvas.getBoundingClientRect();
-      game.tap((e.clientX-r.left)/r.width*WIDTH,(e.clientY-r.top)/r.height*HEIGHT);
+      const p=canvasPoint(canvas,e.clientX,e.clientY,WIDTH,HEIGHT);
+      game.tap(p.x,p.y);
     }
     processEvents();
   });
@@ -257,8 +261,8 @@ function renderRoom(): void {
   if(inventory)inventory.scrollTop=previousScroll;
   const canvas=document.querySelector<HTMLCanvasElement>('#room-canvas')!;
   canvas.addEventListener('click',e=>{
-    const r=canvas.getBoundingClientRect();
-    const hit=room.hit((e.clientX-r.left)/r.width*ROOM_W,(e.clientY-r.top)/r.height*ROOM_H,closet.data);
+    const p=canvasPoint(canvas,e.clientX,e.clientY,ROOM_W,ROOM_H);
+    const hit=room.hit(p.x,p.y,closet.data);
     if(hit) interact(hit.kind==='toy'?hit.id:null);
   });
   canvas.addEventListener('keydown',e=>{
@@ -287,11 +291,11 @@ function showPause():void {
   modal.innerHTML=`
     <div class="overlay">
       <section class="dialog pause-dialog" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-        <div class="dialog-emoji" aria-hidden="true">☁️</div>
+        <div class="dialog-emoji" aria-hidden="true"><svg class="cloud-icon" viewBox="0 0 48 36" aria-hidden="true"><path d="M12 30H37a9 9 0 0 0 1-18A13 13 0 0 0 13 11 9.5 9.5 0 0 0 12 30Z" fill="#fff" stroke="#78b9aa" stroke-width="2.5"/></svg></div>
         <h2 id="pause-title">A little kitty break</h2>
         <p>Cinnamon will wait right here for you.</p>
         <button class="btn primary wide" data-action="resume">▶ Keep playing</button>
-        <button class="btn secondary wide" data-action="sound">${closet.data.sound?'🔊 Sound On':'🔇 Sound Off'}</button>
+        <button class="btn secondary wide" data-action="sound">${soundIcon(closet.data.sound)} Sound ${closet.data.sound?'On':'Off'}</button>
         <button class="btn wide" data-action="room">🎀 Closet &amp; Room</button>
         <button class="btn wide" data-action="home">🏠 Home</button>
       </section>
@@ -461,11 +465,12 @@ window.addEventListener('pagehide',()=>{processEvents();saveProgress(false);});
 
 let last=performance.now();
 function frame(now:number):void {
-  const dt=Math.min(.1,Math.max(0,(now-last)/1000));
+  const dt=Math.min(1,Math.max(0,(now-last)/1000));
   last=now;
   if(!document.hidden&&!parent.isOpen){
     if(screen==='game'&&game){
-      game.update(dt);
+      let remaining=dt;
+      while(remaining>0){const step=Math.min(remaining,.1);game.update(step);remaining-=step;}
       if(game.events.length)processEvents();
       else updateHud();
       const canvas=document.querySelector<HTMLCanvasElement>('#game-canvas');

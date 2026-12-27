@@ -2,6 +2,17 @@ import { Game, WIDTH, HEIGHT, RAINBOW, type Platform, type Particle } from './ga
 import { drawBackground, drawCat, drawTreat, drawToy, ellipse, rect, star, heart, cloud, type Ctx } from './art.ts';
 import type { SaveData } from '../closet.ts';
 
+export function viewTransform(cw:number,ch:number,width:number,height:number) {
+  const scale=Math.min(cw/width,ch/height);
+  return {scale,ox:(cw-width*scale)/2,oy:(ch-height*scale)/2};
+}
+
+export function canvasPoint(canvas:HTMLCanvasElement,clientX:number,clientY:number,width:number,height:number) {
+  const r=canvas.getBoundingClientRect();
+  const v=viewTransform(r.width,r.height,width,height);
+  return {x:(clientX-r.left-v.ox)/v.scale,y:(clientY-r.top-v.oy)/v.scale};
+}
+
 export function fitCanvas(canvas: HTMLCanvasElement, width: number, height: number): Ctx | null {
   const bounds=canvas.getBoundingClientRect();
   const dpr=Math.min(window.devicePixelRatio || 1, 2.5);
@@ -10,8 +21,15 @@ export function fitCanvas(canvas: HTMLCanvasElement, width: number, height: numb
   if(canvas.width!==pw || canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
   const c=canvas.getContext('2d');
   if(!c)return null;
-  c.setTransform(pw/width,0,0,ph/height,0,0);
+  const v=viewTransform(pw,ph,width,height);
+  c.setTransform(v.scale,0,0,v.scale,v.ox,v.oy);
   return c;
+}
+
+function sceneBackground(c:Ctx,theme:string,w:number,h:number,t:number):void {
+  const m=c.getTransform();
+  const l=Math.max(0,m.e/m.a), top=Math.max(0,m.f/m.d);
+  drawBackground(c,theme,w,h,t,{l,t:top,r:l,b:top});
 }
 
 function drawPlatform(c:Ctx,p:Platform,theme:string):void {
@@ -87,7 +105,7 @@ export function drawParticles(c:Ctx,particles:Particle[]):void {
 export function renderGame(canvas:HTMLCanvasElement,g:Game,save:SaveData):void {
   const c=fitCanvas(canvas,WIDTH,HEIGHT);
   if(!c)return;
-  drawBackground(c,save.theme,WIDTH,HEIGHT,g.elapsed);
+  sceneBackground(c,save.theme,WIDTH,HEIGHT,g.elapsed);
   for(const p of g.platforms)drawPlatform(c,p,save.theme);
   for(const item of g.collectibles){
     if(item.respawn<=0)drawTreat(c,item.kind,item.x,item.y,g.elapsed+item.phase);
@@ -141,10 +159,11 @@ export class RoomScene {
 
   interact(toy:string|null=null):void {
     this.joy=1.2;
+    if(this.particles.length>16)this.particles.splice(0,this.particles.length-12);
     this.activeToy=toy;
     this.toyTime=toy?1:0;
     const pos=toy?TOY_POSITIONS[toy]:{x:200,y:180};
-    for(let i=0;i<7;i++){
+    for(let i=0;i<4;i++){
       this.particles.push({
         x:pos.x+(Math.random()-.5)*65,y:pos.y-(toy?45:65),
         vx:(Math.random()-.5)*65,vy:-45-Math.random()*65,
@@ -176,7 +195,7 @@ export class RoomScene {
   render(canvas:HTMLCanvasElement,save:SaveData):void {
     const c=fitCanvas(canvas,ROOM_W,ROOM_H);
     if(!c)return;
-    drawBackground(c,save.theme,ROOM_W,ROOM_H,this.time);
+    sceneBackground(c,save.theme,ROOM_W,ROOM_H,this.time);
     ellipse(c,200,259,145,30,'#fff4df','rgba(180,130,100,.2)');
     ellipse(c,200,259,126,21,save.theme==='fort'?'#d8ccf5':'#f8d3c5');
     for(const id of ['tree','box'])if(save.toys.includes(id)){

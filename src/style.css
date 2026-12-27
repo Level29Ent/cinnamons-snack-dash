@@ -62,7 +62,7 @@ h1 span{color:#e68143;display:block;font-size:43px;text-shadow:0 3px 0 #ffe0a6}
 .timer{background:#dceff5;color:#3e7180}.score{background:#eee4fa;color:#71558f}.earned{background:#fff0b5;color:#94651e}
 .earned>span{color:#e9aa20}
 .game-stage{flex:1;min-height:0;position:relative;display:flex;align-items:center;justify-content:center;container-type:size;border-radius:24px;overflow:hidden;background:#fff0ce;border:3px solid #fff;box-shadow:0 3px 0 #efdcc1}
-#game-canvas{display:block;width:min(100cqw,61.5385cqh);height:min(100cqh,162.5cqw);touch-action:none;border-radius:18px}
+#game-canvas{display:block;width:100%;height:100%;touch-action:none;border-radius:18px}
 .combo{position:absolute;top:10px;left:50%;transform:translateX(-50%) scale(.8);background:rgba(255,255,255,.94);padding:6px 14px;border-radius:30px;font-weight:900;font-size:15px;color:#a15c91;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;white-space:nowrap}
 .combo.visible{opacity:1;transform:translateX(-50%) scale(1)}
 .play-hint{margin:0;text-align:center;font-size:12px;font-weight:800;color:#98745a;flex:none}
@@ -185,3 +185,20 @@ h1 span{color:#e68143;display:block;font-size:43px;text-shadow:0 3px 0 #ffe0a6}
  .room-heading h1{font-size:18px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+.sound-icon{display:inline-block;width:23px;height:23px;vertical-align:middle;flex:none}
+.big-sound>span{display:inline-flex;align-items:center}
+.cloud-icon{width:38px;height:32px;display:inline-block;vertical-align:middle}
+.timer .cloud-icon{width:25px;height:23px}
+.parent-friends .friends{flex-wrap:wrap}
+@media(max-width:350px){
+ .home-grid .btn{grid-template-columns:auto 1fr;text-align:left;justify-items:start;padding:8px}
+ .tile-icon{grid-row:1/3;font-size:23px}
+}
+@media(max-height:620px){
+ .eyebrow,.welcome p{display:none}
+ h1{font-size:25px}h1 span{display:inline;font-size:25px}
+ .hero-scene{min-height:145px}
+ .home-bottom .best,.big-sound{min-height:40px}
+ .scene-label{display:none}
+}

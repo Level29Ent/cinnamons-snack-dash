@@ -425,7 +425,7 @@ export function drawToy(c: Ctx, id: string, x: number, y: number, t = 0, active 
   c.restore();
 }
 
-export function drawBackground(c: Ctx, theme: string, w: number, h: number, t: number): void {
+export function drawBackground(c: Ctx, theme: string, w: number, h: number, t: number, ext={l:0,t:0,r:0,b:0}): void {
   c.save();
   const floor=h*.76;
   let wall='#fff0c7', wall2='#fff8e5', ground='#efc99e';
@@ -434,7 +434,19 @@ export function drawBackground(c: Ctx, theme: string, w: number, h: number, t: n
   if(theme==='garden'){wall='#bcecf5';wall2='#f0fbe0';ground='#b6df9d';}
   const g=c.createLinearGradient(0,0,0,h);
   g.addColorStop(0,wall2);g.addColorStop(1,wall);
-  c.fillStyle=g;c.fillRect(0,0,w,h);
+  c.fillStyle=g;c.fillRect(-ext.l,-ext.t,w+ext.l+ext.r,h+ext.t+ext.b);
+  if(theme==='kitchen' && (ext.l||ext.r||ext.t)){
+    c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;
+    for(let y=-Math.ceil(ext.t/42)*42;y<floor;y+=42){c.beginPath();c.moveTo(-ext.l,y);c.lineTo(w+ext.r,y);c.stroke();}
+    for(let x=-Math.ceil(ext.l/42)*42;x<w+ext.r;x+=42){c.beginPath();c.moveTo(x,-ext.t);c.lineTo(x,floor);c.stroke();}
+  }
+  if(theme==='fort' && (ext.l||ext.r||ext.t||ext.b)){
+    for(let i=0;i<40;i++){
+      const x=-ext.l+((i*97+17)%Math.max(1,w+ext.l+ext.r));
+      const y=-ext.t+((i*61+15)%Math.max(1,floor+ext.t));
+      star(c,x,y,3+i%3,'#f8f1ff');
+    }
+  }
 
   if(theme==='kitchen') {
     c.strokeStyle='rgba(255,255,255,.55)';c.lineWidth=2;
@@ -507,7 +519,8 @@ export function drawBackground(c: Ctx, theme: string, w: number, h: number, t: n
     for(let i=0;i<12;i++) flower(c,(i*71+12)%w,floor-8-(i%3)*12,RAINBOW[i%6]);
   }
 
-  c.fillStyle=ground;c.fillRect(0,floor,w,h-floor);
+  c.fillStyle=ground;c.fillRect(-ext.l,floor,w+ext.l+ext.r,h-floor+ext.b);
+  if(ext.l||ext.r)rect(c,-ext.l,floor-5,w+ext.l+ext.r,13,0,theme==='garden'?'#9dd18b':'#fff5df');
   rect(c,0,floor-5,w,13,0,theme==='garden'?'#9dd18b':'#fff5df');
   c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=2;
   if(theme!=='garden'){
