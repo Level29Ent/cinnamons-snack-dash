@@ -206,7 +206,7 @@ h1 span{color:#e68143;display:block;font-size:43px;text-shadow:0 3px 0 #ffe0a6}
 /* Handcrafted storybook interface: paper, painted wood, felt, and slate. */
 :root{
  --ink:#513827;--wood:#a87545;
- --grain:url("./paper-grain.png");
+ --grain:url("../paper-grain.png");
  --woodgrain:repeating-linear-gradient(3deg,transparent 0 5px,rgba(91,52,25,.07) 6px 7px,transparent 8px 13px,rgba(255,239,195,.13) 14px 15px,transparent 16px 23px);
  font-family:Georgia,"Palatino Linotype","Book Antiqua","Trebuchet MS",serif;
  color:var(--ink);background:#b58a59;
