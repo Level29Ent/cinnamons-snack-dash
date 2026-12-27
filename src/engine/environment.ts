@@ -1,636 +1,900 @@
-import type { Ctx } from './art.ts';
+export type Ctx = CanvasRenderingContext2D;
+export type Bleed = { l: number; t: number; r: number; b: number };
 
-const INK='#765039';
-export function seeded(seed=17):()=>number {
-  let s=seed>>>0;
-  return ()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+const ZERO: Bleed = { l: 0, t: 0, r: 0, b: 0 };
+
+function seeded(seed: number): () => number {
+  let s = seed | 0 || 1;
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
 }
-function el(c:Ctx,x:number,y:number,rx:number,ry:number,fill:string,stroke?:string,rot=0):void {
-  c.beginPath();c.ellipse(x,y,Math.max(.1,rx),Math.max(.1,ry),rot,0,Math.PI*2);
-  c.fillStyle=fill;c.fill();
-  if(stroke){c.strokeStyle=stroke;c.stroke();}
-}
-function box(c:Ctx,x:number,y:number,w:number,h:number,r:number,fill:string,stroke?:string):void {
-  c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=fill;c.fill();
-  if(stroke){c.strokeStyle=stroke;c.stroke();}
-}
-function pth(c:Ctx,d:string,fill?:string,stroke?:string,width=1.5):void {
-  const p=new Path2D(d);
-  if(fill){c.fillStyle=fill;c.fill(p);}
-  if(stroke){c.strokeStyle=stroke;c.lineWidth=width;c.stroke(p);}
-}
-function seg(c:Ctx,x1:number,y1:number,x2:number,y2:number,color:string,width=1):void {
-  c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=color;c.lineWidth=width;c.stroke();
-}
-function sparkle(c:Ctx,x:number,y:number,r:number,color:string):void {
+
+export function softShadow(c: Ctx, x: number, y: number, rx: number, ry: number, alpha = .28): void {
+  c.save();
+  const g = c.createRadialGradient(x, y, rx * 0.08, x, y, rx);
+  g.addColorStop(0, 'rgba(42,22,10,' + alpha.toFixed(3) + ')');
+  g.addColorStop(0.55, 'rgba(54,28,12,' + (alpha * 0.5).toFixed(3) + ')');
+  g.addColorStop(1, 'rgba(54,28,12,0)');
+  c.save();
+  c.translate(x, y);
+  c.scale(1, ry / Math.max(1, rx));
   c.beginPath();
-  for(let i=0;i<10;i++){
-    const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r*.43:r;
-    c.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);
-  }
-  c.closePath();c.fillStyle=color;c.fill();
-}
-
-let paper:HTMLCanvasElement|null=null;
-function paperPattern(c:Ctx):CanvasPattern|null {
-  if(!paper){
-    paper=document.createElement('canvas');paper.width=128;paper.height=128;
-    const p=paper.getContext('2d');
-    if(!p)return null;
-    const data=p.createImageData(128,128),r=seeded(91);
-    for(let i=0;i<data.data.length;i+=4){
-      const dark=r()>.48;
-      data.data[i]=dark?105:255;data.data[i+1]=dark?75:246;data.data[i+2]=dark?48:218;
-      data.data[i+3]=Math.floor(r()*34);
-    }
-    p.putImageData(data,0,0);
-  }
-  return c.createPattern(paper,'repeat');
-}
-
-export function softShadow(c:Ctx,x:number,y:number,rx:number,ry:number,alpha=.22):void {
-  c.save();
-  for(let i=4;i>=1;i--){
-    el(c,x,y+i*.6,rx*(1+i*.09),ry*(1+i*.13),'rgba(83,52,32,'+(alpha/5)+')');
-  }
-  el(c,x,y,rx*.8,ry*.65,'rgba(83,52,32,'+(alpha*.45)+')');
+  c.arc(0, 0, rx, 0, Math.PI * 2);
+  c.fillStyle = g;
+  c.fill();
+  c.restore();
   c.restore();
 }
 
-export function wood(c:Ctx,x:number,y:number,w:number,h:number,base='#c99558',seed=1,radius=3):void {
+export function wood(c: Ctx, x: number, y: number, w: number, h: number, base = '#c98846', seed = 1, radius = 5): void {
   c.save();
-  box(c,x,y,w,h,radius,base,INK);
-  c.beginPath();c.roundRect(x,y,w,h,radius);c.clip();
-  const r=seeded(seed*31+7);
-  for(let i=0;i<Math.max(5,h*.65);i++){
-    const yy=y+r()*h,amp=.5+r()*2.2;
-    c.beginPath();c.moveTo(x-2,yy);
-    for(let xx=x;xx<=x+w+8;xx+=18){
-      c.lineTo(xx,yy+Math.sin(xx*.025+i*1.7)*amp);
-    }
-    c.strokeStyle=i%3===0?'rgba(255,230,174,.30)':'rgba(112,66,32,.20)';
-    c.lineWidth=.6+r()*.9;c.stroke();
-  }
-  const knots=Math.max(1,Math.floor(w/150));
-  for(let k=0;k<knots;k++){
-    const kx=x+w*(.2+.6*r()),ky=y+h*(.3+.4*r());
-    for(let j=3;j>=1;j--){
-      c.beginPath();c.ellipse(kx,ky,3+j*3.5,Math.min(h*.4,1+j*1.5),-.04,0,Math.PI*2);
-      c.strokeStyle='rgba(105,61,30,.28)';c.lineWidth=.8;c.stroke();
-    }
-    el(c,kx,ky,2.5,1.3,'rgba(105,61,30,.45)');
-  }
-  seg(c,x+2,y+1.5,x+w-2,y+1.5,'rgba(255,237,190,.65)',1.5);
-  seg(c,x+2,y+h-1.5,x+w-2,y+h-1.5,'rgba(91,53,29,.35)',2);
-  c.restore();
-}
-
-export function drawRug(c:Ctx,x:number,y:number,rx:number,ry:number,theme='kitchen'):void {
-  c.save();
-  softShadow(c,x,y+4,rx,ry,.25);
-  const colors=theme==='fort'?['#75658f','#d9c4a4','#a98ca9','#e6d6b5','#817da8']:
-    theme==='garden'?['#a66f4e','#e5d3a5','#8fa77c','#d8b77c','#eee0bb']:
-    theme==='rainbow'?['#b87970','#e8d3aa','#8eafa0','#d9b96f','#a99bb8']:
-    ['#ad6d50','#e8d4a8','#8fa58a','#d9a77e','#efe0ba'];
-  el(c,x,y,rx,ry,colors[0],INK);
-  for(let ring=0;ring<9;ring++){
-    const f=1-ring/9.5;
-    const ax=rx*f,ay=ry*f;
-    c.beginPath();c.ellipse(x,y,ax,ay,0,0,Math.PI*2);
-    c.fillStyle=colors[ring%colors.length];c.fill();
-    const count=Math.max(24,Math.floor(ax*.85));
-    for(let i=0;i<count;i++){
-      const a=i/count*Math.PI*2;
-      const px=x+Math.cos(a)*ax,py=y+Math.sin(a)*ay;
-      const tx=-Math.sin(a),ty=Math.cos(a);
-      c.beginPath();
-      c.moveTo(px-tx*2-Math.cos(a)*1.8,py-ty*1.2-Math.sin(a)*1.2);
-      c.quadraticCurveTo(px+tx*2,py+ty*1.5,px+tx*3+Math.cos(a)*1.8,py+ty*1.8+Math.sin(a)*1.2);
-      c.strokeStyle=i%2?'rgba(255,245,215,.48)':'rgba(103,70,46,.22)';
-      c.lineWidth=1.15;c.stroke();
-    }
-  }
-  c.restore();
-}
-
-export function fabricPillow(c:Ctx,x:number,y:number,w:number,h:number,color:string,rot=0):void {
-  c.save();c.translate(x,y);c.rotate(rot);
-  const l=-w/2,r=w/2,t=-h/2,b=h/2;
+  // 3D beveled wooden slab
+  const g = c.createLinearGradient(x, y, x, y + h);
+  g.addColorStop(0, lighten(base, 26));
+  g.addColorStop(0.28, base);
+  g.addColorStop(0.82, darken(base, 18));
+  g.addColorStop(1, darken(base, 36));
   c.beginPath();
-  c.moveTo(l,t);
-  c.bezierCurveTo(l+w*.25,t+h*.12,r-w*.25,t+h*.12,r,t);
-  c.bezierCurveTo(r-w*.08,t+h*.3,r-w*.08,b-h*.3,r,b);
-  c.bezierCurveTo(r-w*.3,b-h*.12,l+w*.3,b-h*.12,l,b);
-  c.bezierCurveTo(l+w*.08,b-h*.3,l+w*.08,t+h*.3,l,t);
+  c.roundRect(x, y, w, h, radius);
+  c.fillStyle = g;
+  c.fill();
+
+  c.save();
+  c.beginPath();
+  c.roundRect(x, y, w, h, radius);
+  c.clip();
+  const r = seeded(seed * 31 + 7);
+  for (let i = 0; i < Math.max(6, Math.floor(h * 0.55)); i++) {
+    const yy = y + r() * h;
+    const amp = 0.6 + r() * 1.8;
+    c.beginPath();
+    c.moveTo(x - 2, yy);
+    for (let xx = x; xx <= x + w + 12; xx += 20) {
+      c.lineTo(xx, yy + Math.sin(xx * 0.024 + i * 1.7) * amp);
+    }
+    c.strokeStyle = i % 3 === 0 ? 'rgba(255,236,196,.24)' : 'rgba(84,42,14,.18)';
+    c.lineWidth = 0.7 + r() * 0.8;
+    c.stroke();
+  }
+  // Top specular rim highlight
+  c.fillStyle = 'rgba(255,244,218,.38)';
+  c.fillRect(x + 2, y + 1, w - 4, Math.max(2, h * 0.16));
+  c.restore();
+
+  c.beginPath();
+  c.roundRect(x, y, w, h, radius);
+  c.strokeStyle = 'rgba(72,38,16,.48)';
+  c.lineWidth = 1.3;
+  c.stroke();
+  c.restore();
+}
+
+export function fabricPillow(c: Ctx, x: number, y: number, w: number, h: number, color = '#e37e72'): void {
+  c.save();
+  c.translate(x, y);
+  // Plump 3D rounded cushion shape
+  const hw = w / 2, hh = h / 2;
+  c.beginPath();
+  c.moveTo(-hw + 8, -hh + 2);
+  c.quadraticCurveTo(0, -hh - 9, hw - 8, -hh + 2);
+  c.quadraticCurveTo(hw + 5, 0, hw - 8, hh - 2);
+  c.quadraticCurveTo(0, hh + 9, -hw + 8, hh - 2);
+  c.quadraticCurveTo(-hw - 5, 0, -hw + 8, -hh + 2);
   c.closePath();
-  c.fillStyle=color;c.fill();c.strokeStyle=INK;c.lineWidth=1.8;c.stroke();
-  c.save();c.clip();
-  const rnd=seeded(Math.round(w*13+h));
-  for(let i=0;i<w*h/22;i++){
-    const xx=l+rnd()*w,yy=t+rnd()*h;
-    seg(c,xx,yy,xx+2.5,yy+(i%2?.5:-.5),i%2?'rgba(255,245,220,.22)':'rgba(90,60,45,.12)',.7);
-  }
-  c.fillStyle='rgba(92,57,43,.13)';
-  c.beginPath();c.moveTo(l,b-h*.25);c.quadraticCurveTo(0,b-h*.05,r,b-h*.3);c.lineTo(r,b+5);c.lineTo(l,b+5);c.fill();
-  for(const side of [-1,1]){
-    c.beginPath();c.moveTo(side*w*.47,t+2);c.quadraticCurveTo(side*w*.35,t+h*.2,side*w*.28,t+h*.3);
-    c.moveTo(side*w*.47,b-2);c.quadraticCurveTo(side*w*.34,b-h*.2,side*w*.25,b-h*.28);
-    c.strokeStyle='rgba(100,65,48,.3)';c.lineWidth=1.2;c.stroke();
-  }
-  c.restore();
-  c.save();c.scale(.86,.72);
-  c.beginPath();c.moveTo(l+3,t+2);
-  c.quadraticCurveTo(0,t+5,r-3,t+2);c.quadraticCurveTo(r-6,0,r-3,b-2);
-  c.quadraticCurveTo(0,b-5,l+3,b-2);c.quadraticCurveTo(l+6,0,l+3,t+2);
-  c.strokeStyle='rgba(255,240,211,.85)';c.lineWidth=1.3;c.stroke();
-  c.setLineDash([3,3]);c.strokeStyle='rgba(100,65,48,.48)';c.lineWidth=.8;c.stroke();
-  c.restore();
-  const tufts=w>100?[-w*.22,0,w*.22]:[0];
-  for(const tx of tufts){
-    for(let j=0;j<4;j++){
-      const a=j*Math.PI/2+.4;
-      seg(c,tx+Math.cos(a)*2,Math.sin(a)*2,tx+Math.cos(a)*7,Math.sin(a)*5,'rgba(100,65,48,.27)',1);
-    }
-    el(c,tx,0,2.8,2.8,'#f3e2bf',INK);
-    el(c,tx-.7,-.5,.55,.55,INK);el(c,tx+.8,.5,.55,.55,INK);
-  }
-  c.restore();
-}
 
-function leaf(c:Ctx,x:number,y:number,len:number,angle:number,color:string):void {
-  c.save();c.translate(x,y);c.rotate(angle);
-  c.beginPath();c.moveTo(0,0);
-  c.quadraticCurveTo(len*.45,-len*.48,len,0);
-  c.quadraticCurveTo(len*.45,len*.4,0,0);
-  c.fillStyle=color;c.fill();c.strokeStyle='rgba(76,83,49,.65)';c.lineWidth=.8;c.stroke();
-  seg(c,1,0,len*.85,0,'rgba(239,231,174,.55)',.8);
-  c.restore();
-}
-function plant(c:Ctx,x:number,y:number,s=1,flowers=false):void {
-  c.save();c.translate(x,y);c.scale(s,s);
-  softShadow(c,0,1,18,4,.25);
-  for(let i=0;i<7;i++){
-    const a=-Math.PI/2+(i-3)*.36;
-    const ex=Math.cos(a)*(25+i%3*5),ey=-17+Math.sin(a)*(25+i%3*5);
-    seg(c,0,-14,ex,ey,'#657b49',1.5);
-    leaf(c,ex*.45,-12+(ey+12)*.45,17,a,['#7e9458','#9ba96a','#607e4c','#a8ad70'][i%4]);
-    if(flowers&&i%2===0)blossom(c,ex,ey,4.5,i%4===0?'#d99b87':'#e6c77d');
-  }
-  pth(c,'M -13 -17 L 13 -17 L 10 0 Q 0 3 -10 0 Z','#bd7950',INK,1.4);
-  box(c,-15,-21,30,6,2,'#d09364',INK);
-  seg(c,-8,-11,-6,-3,'rgba(255,224,176,.5)',2);
-  c.restore();
-}
-function blossom(c:Ctx,x:number,y:number,r:number,color:string):void {
-  for(let i=0;i<5;i++){
-    const a=i*Math.PI*2/5;
-    el(c,x+Math.cos(a)*r*.65,y+Math.sin(a)*r*.65,r*.65,r*.48,color,undefined,a);
-  }
-  el(c,x,y,r*.35,r*.35,'#e9c66d');
-}
-function jar(c:Ctx,x:number,y:number,color:string,s=1):void {
-  c.save();c.translate(x,y);c.scale(s,s);c.lineWidth=1.3;
-  softShadow(c,0,0,13,3,.2);
-  pth(c,'M -9 -27 Q -14 -23 -13 -5 Q -12 0 0 0 Q 12 0 13 -5 Q 14 -23 9 -27 Z',color,INK,1.3);
-  box(c,-11,-32,22,6,2,'#e8d5ad',INK);
-  box(c,-8,-19,16,12,2,'#f3e5c5');
-  el(c,0,-13,3,3,color);
-  seg(c,-10,-23,-10,-5,'rgba(255,250,225,.55)',1.5);
-  c.restore();
-}
-function shelf(c:Ctx,x:number,y:number,w:number,seed=1):void {
-  softShadow(c,x+w/2,y+12,w*.52,5,.22);
-  for(const bx of [x+12,x+w-12]){
-    pth(c,'M '+(bx-4)+' '+(y+5)+' L '+(bx+4)+' '+(y+5)+' L '+(bx+3)+' '+(y+22)+' L '+(bx-4)+' '+(y+13)+' Z','#a87545',INK,1.2);
-  }
-  wood(c,x,y,w,8,'#c18c50',seed,2);
-}
-function paintedCloud(c:Ctx,x:number,y:number,s=1):void {
-  c.save();c.translate(x,y);c.scale(s,s);
-  pth(c,'M -35 6 Q -43 -5 -29 -9 Q -25 -24 -10 -19 Q 0 -34 13 -20 Q 29 -23 31 -10 Q 46 -7 39 6 Q 5 12 -35 6 Z','#fff5da');
-  pth(c,'M -29 6 Q 0 9 34 3',undefined,'rgba(190,174,132,.3)',3);
-  c.restore();
-}
-export function cloudArt(c:Ctx,x:number,y:number,s=1):void {paintedCloud(c,x,y,s);}
+  const g = c.createRadialGradient(-hw * 0.2, -hh * 0.45, 4, 0, 2, hw * 1.15);
+  g.addColorStop(0, lighten(color, 38));
+  g.addColorStop(0.45, color);
+  g.addColorStop(0.85, darken(color, 26));
+  g.addColorStop(1, darken(color, 44));
+  c.fillStyle = g;
+  c.fill();
 
-function bunting(c:Ctx,w:number,y:number,colors:string[]):void {
-  c.beginPath();c.moveTo(-10,y);c.quadraticCurveTo(w/2,y+38,w+10,y);
-  c.strokeStyle='#8b6544';c.lineWidth=1.5;c.stroke();
-  const n=Math.max(7,Math.round(w/43));
-  for(let i=0;i<n;i++){
-    const f=(i+.5)/n,x=w*f,yy=y+76*f*(1-f);
-    c.beginPath();c.moveTo(x-11,yy);c.lineTo(x+11,yy+1);c.lineTo(x+1,yy+24);c.closePath();
-    c.fillStyle=colors[i%colors.length];c.fill();c.strokeStyle='rgba(102,70,46,.65)';c.lineWidth=1;c.stroke();
-    seg(c,x-6,yy+4,x,yy+17,'rgba(255,244,216,.65)',.8);
-    el(c,x+3,yy+7,1.3,1.3,'rgba(255,244,216,.8)');
-  }
-}
-
-function windowArt(c:Ctx,x:number,y:number,w:number,h:number,night=false):void {
+  // Soft velvet rim sheen
   c.save();
-  c.shadowColor='rgba(83,53,30,.28)';c.shadowBlur=9;c.shadowOffsetY=5;
-  box(c,x-10,y-10,w+20,h+20,5,'#b9844c',INK);
-  c.shadowColor='transparent';c.shadowBlur=0;c.shadowOffsetY=0;
-  c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
-  c.fillStyle=night?'#46516f':'#b9d4c5';c.fillRect(x,y,w,h);
-  const r=seeded(12);
-  for(let i=0;i<65;i++){
-    const xx=x+r()*w,yy=y+r()*h;
-    seg(c,xx,yy,xx+8+r()*22,yy-1,night?'rgba(180,177,194,.12)':'rgba(255,247,215,.25)',2+r()*4);
-  }
-  if(night){
-    el(c,x+w*.72,y+h*.27,19,19,'#f1dfaa');
-    el(c,x+w*.72+8,y+h*.27-5,17,17,'#46516f');
-    for(let i=0;i<15;i++)sparkle(c,x+r()*w,y+r()*h,1+r()*2,'#f3e5bb');
-  }else{
-    el(c,x+w*.75,y+h*.25,22,22,'#f7e6ad');
-    paintedCloud(c,x+w*.3,y+h*.35,.65);
-    el(c,x+w*.2,y+h*.95,w*.65,h*.3,'#a8b77e');
-    el(c,x+w*.85,y+h,w*.6,h*.35,'#8fa471');
-    for(let i=0;i<35;i++){
-      const side=i%2?0:1;
-      const xx=x+(side?w-r()*w*.25:r()*w*.3);
-      const yy=y+h*(.35+r()*.65);
-      leaf(c,xx,yy,9+r()*10,r()*6,['#7f965e','#9eab69','#b4b879','#6f8957'][i%4]);
-    }
+  c.clip();
+  c.beginPath();
+  c.ellipse(0, -hh * 0.55, hw * 0.72, hh * 0.45, 0, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(255,250,242,.26)';
+  c.fill();
+  // Subtle quilt dimples
+  for (const bx of [-hw * 0.45, 0, hw * 0.45]) {
+    const dg = c.createRadialGradient(bx, 1, 0.5, bx, 1, 7);
+    dg.addColorStop(0, 'rgba(55,24,18,.32)');
+    dg.addColorStop(1, 'rgba(55,24,18,0)');
+    c.beginPath();
+    c.arc(bx, 1, 7, 0, Math.PI * 2);
+    c.fillStyle = dg;
+    c.fill();
+    // Glossy pearl button
+    const bg = c.createRadialGradient(bx - 1.2, -0.5, 0.5, bx, 1, 4);
+    bg.addColorStop(0, '#fffdf7');
+    bg.addColorStop(0.6, '#f4dfc1');
+    bg.addColorStop(1, '#c39a6d');
+    c.beginPath();
+    c.arc(bx, 1, 3.6, 0, Math.PI * 2);
+    c.fillStyle = bg;
+    c.fill();
   }
   c.restore();
-  c.lineWidth=1.5;
-  wood(c,x-10,y-10,10,h+20,'#c99758',3,1);
-  wood(c,x+w,y-10,10,h+20,'#c99758',4,1);
-  wood(c,x-10,y-10,w+20,10,'#d1a164',5,1);
-  wood(c,x+w/2-3,y,6,h,'#e6d1a4',6,1);
-  wood(c,x,y+h*.48,w,6,'#e6d1a4',7,1);
-  wood(c,x-18,y+h,w+36,11,'#d5a66b',8,2);
+
+  c.strokeStyle = 'rgba(72,34,24,.36)';
+  c.lineWidth = 1.4;
+  c.stroke();
   c.restore();
 }
 
-function curtains(c:Ctx,x:number,y:number,w:number,h:number,color:string):void {
-  for(const side of [-1,1]){
-    c.save();c.translate(side<0?x:x+w,y);c.scale(side<0?1:-1,1);
-    c.beginPath();c.moveTo(-18,-8);c.lineTo(30,-8);
-    c.bezierCurveTo(25,h*.28,12,h*.48,1,h*.57);
-    c.bezierCurveTo(9,h*.76,15,h*.91,12,h+5);
-    c.lineTo(-20,h+5);c.closePath();
-    c.fillStyle=color;c.fill();c.strokeStyle=INK;c.lineWidth=1.4;c.stroke();
-    c.save();c.clip();
-    for(let i=0;i<5;i++){
-      c.beginPath();c.moveTo(-15+i*10,-8);
-      c.quadraticCurveTo(-10+i*5,h*.4,-4+i*2,h*.57);
-      c.quadraticCurveTo(-12+i*6,h*.8,-16+i*7,h+5);
-      c.strokeStyle=i%2?'rgba(255,240,210,.4)':'rgba(100,55,40,.2)';c.lineWidth=3;c.stroke();
-    }
-    for(let yy=0;yy<h;yy+=12)for(let xx=-16;xx<30;xx+=12){
-      el(c,xx+(yy%24?4:0),yy,1.2,1.2,'rgba(255,241,211,.65)');
-    }
-    c.restore();
-    seg(c,-18,h*.57,3,h*.57,'#e8d3a5',4);
-    c.restore();
+export function drawRug(c: Ctx, x: number, y: number, rx: number, ry: number, theme: string): void {
+  c.save();
+  // Grounded drop shadow
+  softShadow(c, x, y + 6, rx * 1.05, ry * 1.12, 0.22);
+  const palettes: Record<string, string[]> = {
+    kitchen: ['#d96b43', '#f4c77b', '#5d9e89', '#f7e5c3', '#e08952', '#4c8272'],
+    rainbow: ['#ee6c85', '#f9c75a', '#5ec2a6', '#6ca8ee', '#b782e6', '#ffe3a8'],
+    fort: ['#62568c', '#8b7cb8', '#e8be74', '#4d4473', '#a698d1', '#f3d89c'],
+    garden: ['#6c9c59', '#f0cf7b', '#d98157', '#e8dfba', '#538249', '#f6e8c8'],
+  };
+  const cols = palettes[theme] ?? palettes.kitchen;
+  for (let i = 0; i < cols.length; i++) {
+    const f = 1 - i * 0.145;
+    c.beginPath();
+    c.ellipse(x, y, rx * f, ry * f, 0, 0, Math.PI * 2);
+    const rg = c.createLinearGradient(x - rx * f, y - ry * f, x + rx * f, y + ry * f);
+    rg.addColorStop(0, lighten(cols[i], 14));
+    rg.addColorStop(0.55, cols[i]);
+    rg.addColorStop(1, darken(cols[i], 18));
+    c.fillStyle = rg;
+    c.fill();
+    c.strokeStyle = 'rgba(72,40,20,.14)';
+    c.lineWidth = 1;
+    c.stroke();
   }
-  wood(c,x-25,y-12,w+50,5,'#9e6b40',9,2);
-}
-
-function lantern(c:Ctx,x:number,y:number,s=1):void {
-  c.save();c.translate(x,y);c.scale(s,s);
-  for(let i=5;i>0;i--)el(c,0,0,10+i*7,10+i*7,'rgba(255,220,139,.045)');
-  pth(c,'M -7 -15 Q 0 -27 7 -15',undefined,INK,2);
-  pth(c,'M -10 -12 L 10 -12 L 13 12 L -13 12 Z','#f2d58e',INK,1.5);
-  el(c,0,2,4,7,'#fff4c9');
-  seg(c,0,-12,0,12,'#a87843',1);
-  box(c,-13,-15,26,5,1,'#8c6340',INK);
-  box(c,-15,11,30,5,1,'#8c6340',INK);
-  c.restore();
-}
-
-function books(c:Ctx,x:number,y:number,count=5):void {
-  const colors=['#a96e56','#7e9270','#c4a15d','#8c7d9b','#b98570','#6f8d8a'];
-  let xx=x;
-  for(let i=0;i<count;i++){
-    const w=8+(i*3)%6,h=25+(i*7)%15;
-    box(c,xx,y-h,w,h,1,colors[i%colors.length],INK);
-    seg(c,xx+2,y-h+5,xx+w-2,y-h+5,'#f0dfb8',1);
-    seg(c,xx+2,y-5,xx+w-2,y-5,'#f0dfb8',1);
-    xx+=w+2;
-  }
-}
-
-type Ext={l:number;t:number;r:number;b:number};
-const cache=new Map<string,HTMLCanvasElement>();
-
-function paintBackground(c:Ctx,theme:string,w:number,h:number,ext:Ext):void {
-  const L=-ext.l,T=-ext.t,R=w+ext.r,B=h+ext.b;
-  const floor=h*.76;
-  const r=seeded(44);
-  c.lineCap='round';c.lineJoin='round';c.lineWidth=1.4;
-  const walls:Record<string,string>={kitchen:'#eee0bd',rainbow:'#ead8bd',fort:'#77718f',garden:'#bdd0b5'};
-  c.fillStyle=walls[theme]??walls.kitchen;c.fillRect(L,T,R-L,B-T);
-
-  // Broad, irregular watercolor washes.
-  for(let i=0;i<180;i++){
-    const x=L+r()*(R-L),y=T+r()*(floor-T);
-    el(c,x,y,8+r()*40,4+r()*18,i%2?'rgba(255,246,218,.10)':'rgba(125,91,57,.045)',undefined,r()*.5);
-  }
-
-  const winW=Math.min(166,w*.43),winH=Math.min(158,h*.34);
-  const wx=w/2-winW/2,wy=h<400?43:65;
-
-  if(theme==='kitchen'){
-    // Cream ceramic backsplash with hand-painted botanical accent tiles.
-    const top=Math.max(T,floor-Math.max(180,h*.48));
-    c.fillStyle='#e5d2aa';c.fillRect(L,top,R-L,floor-top);
-    let row=0;
-    for(let y=top;y<floor;y+=30,row++){
-      for(let x=Math.floor(L/42)*42-(row%2)*21;x<R;x+=42){
-        const v=r();
-        box(c,x+1,y+1,40,28,3,v>.66?'#f5e9ca':v>.33?'#f0e3c1':'#f7edcf','rgba(164,132,91,.28)');
-        seg(c,x+4,y+3,x+36,y+3,'rgba(255,250,230,.8)',1);
-        seg(c,x+4,y+27,x+37,y+27,'rgba(157,122,80,.2)',1);
-        if((row+Math.round(x/42))%5===0){
-          leaf(c,x+20,y+20,9,-2.2,'rgba(125,143,99,.55)');
-          leaf(c,x+20,y+20,9,-.9,'rgba(125,143,99,.55)');
-          blossom(c,x+20,y+12,3,'rgba(181,126,91,.55)');
-        }
-      }
-    }
-    // Upper wallpaper sprigs.
-    for(let y=T+12;y<top-8;y+=35)for(let x=L+10;x<R;x+=36){
-      const xx=x+(Math.round(y/35)%2)*15;
-      leaf(c,xx,y,6,-1,'rgba(160,132,87,.25)');
-      leaf(c,xx,y,6,-2.2,'rgba(160,132,87,.25)');
-    }
-    windowArt(c,wx,wy,winW,winH);
-    curtains(c,wx-5,wy-3,winW+10,winH+10,'#bd8065');
-    jar(c,wx+winW*.2,wy+winH, '#a9b49a',.55);
-    plant(c,wx+winW*.78,wy+winH,.48,true);
-
-    const sy=h*.49;
-    shelf(c,10,sy,91,2);shelf(c,w-102,sy,92,3);
-    jar(c,27,sy,'#c58d70');jar(c,53,sy,'#8fa18a',1.15);jar(c,80,sy,'#c5a65f',.8);
-    plant(c,w-28,sy,.85);
-    // Copper kettle.
-    c.save();c.translate(w-72,sy);
-    c.beginPath();c.arc(0,-17,12,Math.PI,0);c.strokeStyle=INK;c.lineWidth=2;c.stroke();
-    pth(c,'M -14 -4 Q -17 -22 0 -23 Q 16 -22 14 -3 Q 0 3 -14 -4 Z','#b77c50',INK,1.4);
-    pth(c,'M 12 -8 L 23 -17 L 20 -5 L 13 0 Z','#b77c50',INK,1.2);
-    seg(c,-8,-17,-9,-5,'rgba(255,225,174,.6)',2);
-    c.restore();
-
-    // Hanging wooden spoons and a checkered tea towel.
-    const railY=h*.64;
-    wood(c,12,railY,78,5,'#a97849',11,1);
-    for(let i=0;i<3;i++){
-      const x=25+i*23;
-      seg(c,x,railY,x,railY+25,'#a87545',3);
-      el(c,x,railY+29,5,7,'#c49a61',INK);
-    }
-    const tx=w-65;
-    seg(c,tx-8,railY,tx+40,railY,'#8e623e',4);
-    box(c,tx,railY,32,43,1,'#f1e3bf',INK);
-    for(let i=0;i<4;i++){
-      c.fillStyle='rgba(151,91,65,.28)';c.fillRect(tx+3+i*7,railY+1,3,41);
-      c.fillRect(tx+1,railY+4+i*10,30,3);
-    }
-    bunting(c,w,15,['#b97d61','#c7aa68','#8c9e76','#b49a9c','#d2b58a']);
-  }else if(theme==='rainbow'){
-    // Warm striped wallpaper and a hand-painted rainbow mural.
-    for(let x=Math.floor(L/24)*24;x<R;x+=24){
-      c.fillStyle='rgba(255,244,215,.28)';c.fillRect(x,T,11,floor-T);
-      for(let y=T+15;y<floor;y+=32)blossom(c,x+17,y,2.2,'rgba(166,117,91,.3)');
-    }
-    const cy=Math.min(floor-35,h*.52),radius=Math.min(w*.43,h*.4);
-    const rainbow=['#c98770','#d7a66c','#dfc785','#9eaf80','#83a7a0','#a294ae'];
-    rainbow.forEach((col,i)=>{
-      c.beginPath();c.arc(w/2,cy,radius-i*12,Math.PI,Math.PI*2);
-      c.strokeStyle=col;c.lineWidth=12;c.stroke();
-      c.beginPath();c.arc(w/2,cy,radius-i*12+2,Math.PI*1.05,Math.PI*1.95);
-      c.strokeStyle='rgba(255,242,211,.22)';c.lineWidth=2;c.stroke();
-    });
-    paintedCloud(c,w/2-radius+30,cy+3,1.05);
-    paintedCloud(c,w/2+radius-30,cy+3,1.05);
-
-    // Wainscoting.
-    const wy2=floor-70;
-    c.fillStyle='#b5b99a';c.fillRect(L,wy2,R-L,70);
-    for(let x=Math.floor(L/35)*35;x<R;x+=35){
-      box(c,x+3,wy2+8,29,57,2,'#bdc0a1','rgba(91,91,61,.35)');
-      seg(c,x+7,wy2+12,x+7,wy2+60,'rgba(255,244,211,.3)',1);
-    }
-    wood(c,L,wy2-4,R-L,8,'#c69b65',12,1);
-
-    // Toy shelves and framed pictures.
-    shelf(c,12,h*.29,100,4);
-    books(c,20,h*.29,5);
-    // Wooden stacking toy.
-    c.save();c.translate(96,h*.29);
-    seg(c,0,0,0,-34,'#91643e',3);
-    ['#a96f57','#c5a45f','#829c7c'].forEach((col,i)=>el(c,0,-6-i*9,13-i*3,5,col,INK));
-    c.restore();
-    shelf(c,w-108,h*.34,96,5);
-    plant(c,w-30,h*.34,.8,true);
-    // Stuffed bear on shelf.
-    c.save();c.translate(w-78,h*.34);
-    el(c,-10,-30,6,6,'#b58b60',INK);el(c,10,-30,6,6,'#b58b60',INK);
-    el(c,0,-12,12,13,'#b58b60',INK);el(c,0,-28,13,11,'#c49b6d',INK);
-    el(c,0,-25,5,4,'#ecd6ad');el(c,-4,-30,1.2,1.2,INK);el(c,4,-30,1.2,1.2,INK);
-    c.restore();
-
-    // Alphabet-free painted blocks.
-    const blocks=[[28,floor-2,28,'#b77e62'],[58,floor-2,24,'#839d8d'],[42,floor-31,25,'#c7a85f']] as const;
-    for(const [x,y,s,col] of blocks){
-      softShadow(c,x,y,s*.65,4,.2);
-      box(c,x-s/2,y-s,s,s,2,col,INK);
-      sparkle(c,x,y-s/2,s*.25,'#f1dfb6');
-    }
-    plant(c,w-30,floor,1.25,true);
-    bunting(c,w,14,rainbow);
-  }else if(theme==='fort'){
-    windowArt(c,wx+15,wy+8,winW-30,winH,true);
-    // Quilted tent canopy.
-    const left=Math.min(0,L),right=Math.max(w,R);
-    for(const side of [-1,1]){
-      c.save();
-      const edge=side<0?left:right;
-      c.beginPath();c.moveTo(edge,T-10);
-      c.lineTo(w/2,T+8);
-      c.quadraticCurveTo(w/2+side*w*.18,h*.25,w/2+side*w*.32,floor);
-      c.lineTo(edge,floor);c.closePath();
-      c.fillStyle=side<0?'#b98c83':'#8e9d91';c.fill();
-      c.save();c.clip();
-      const patch=38;
-      for(let y=T-20,row=0;y<floor;y+=patch,row++){
-        for(let x=left-10,col=0;x<right+10;x+=patch,col++){
-          const colors=side<0?['#b98c83','#c69b88','#ad807b','#c9a58d']:['#8e9d91','#9ba795','#82958f','#a5a88f'];
-          c.fillStyle=colors[(row+col*3)%4];c.fillRect(x,y,patch,patch);
-          c.strokeStyle='rgba(255,237,202,.4)';c.lineWidth=1;c.setLineDash([3,3]);
-          c.strokeRect(x+3,y+3,patch-6,patch-6);c.setLineDash([]);
-          if((row+col)%3===0)sparkle(c,x+patch/2,y+patch/2,4,'rgba(255,239,201,.55)');
-          else el(c,x+patch/2,y+patch/2,2,2,'rgba(91,65,65,.18)');
-        }
-      }
-      for(let i=0;i<5;i++){
-        c.beginPath();c.moveTo(w/2,T+8);
-        c.quadraticCurveTo(w/2+side*(40+i*25),h*.3,edge+(w/2-edge)*(i/7),floor);
-        c.strokeStyle='rgba(65,48,65,.13)';c.lineWidth=9;c.stroke();
-      }
-      c.restore();
-      c.strokeStyle='#665044';c.lineWidth=2;c.stroke();
-      c.restore();
-    }
-    // Wooden tent poles.
-    seg(c,w/2,T+4,8,floor,'#8b6343',7);
-    seg(c,w/2,T+4,w-8,floor,'#8b6343',7);
-    seg(c,w/2,T+4,8,floor-2,'rgba(225,185,128,.5)',2);
-    el(c,w/2,T+12,6,6,'#e1c695',INK);
-
-    c.beginPath();c.moveTo(L,45);c.quadraticCurveTo(w/2,105,R,45);
-    c.strokeStyle='#e4cda0';c.lineWidth=1.5;c.stroke();
-    for(let i=0;i<9;i++){
-      const f=(i+.5)/9,x=L+(R-L)*f,y=45+120*f*(1-f);
-      seg(c,x,y,x,y+12,'#e4cda0',1);
-      sparkle(c,x,y+17,6,'#f3dfa5');
-    }
-    lantern(c,w*.18,h*.43,.85);
-    lantern(c,w*.82,h*.43,.85);
-    seg(c,w*.18,h*.43-35,w*.18,h*.43-20,'#e4cda0',1);
-    seg(c,w*.82,h*.43-35,w*.82,h*.43-20,'#e4cda0',1);
-    softShadow(c,w/2,floor+3,w*.48,9,.3);
-    fabricPillow(c,48,floor-15,83,43,'#c4a17e',-.12);
-    fabricPillow(c,w-48,floor-15,85,43,'#a99bb5',.1);
-    fabricPillow(c,112,floor-5,65,30,'#c8b58e',.08);
-    fabricPillow(c,w-112,floor-5,65,30,'#b98b83',-.06);
-  }else{
-    // Painted garden sky, distant trees, and a flower-covered pergola.
-    for(let i=0;i<40;i++){
-      seg(c,L+r()*(R-L),T+r()*h*.4,L+r()*(R-L),T+r()*h*.4,'rgba(255,246,215,.06)',8);
-    }
-    el(c,w*.76,h*.16,35,35,'rgba(255,240,190,.35)');
-    el(c,w*.76,h*.16,25,25,'#f5e3ae');
-    paintedCloud(c,w*.22,h*.13,1.1);paintedCloud(c,w*.6,h*.28,.7);
-    for(let layer=0;layer<2;layer++){
-      for(let i=-1;i<9;i++){
-        const x=L+(i/7)*(R-L),y=floor-100-layer*-35;
-        el(c,x,y,65+r()*35,80+r()*45,layer?'#91a574':'#a8b78b');
-      }
-    }
-    // Distant cottage.
-    c.save();c.translate(w*.52,floor-95);
-    box(c,-32,-30,64,48,2,'#e6d3a8',INK);
-    pth(c,'M -40 -28 L 0 -60 L 40 -28 Z','#ad7959',INK,1.5);
-    box(c,-7,-8,15,26,2,'#8e7955',INK);
-    box(c,-25,-20,12,13,1,'#8fa49a',INK);box(c,14,-20,12,13,1,'#8fa49a',INK);
-    c.restore();
-
-    // Weathered picket fence.
-    for(let x=Math.floor(L/25)*25;x<R;x+=25){
-      pth(c,'M '+x+' '+floor+' L '+x+' '+(floor-88)+' L '+(x+8)+' '+(floor-99)+' L '+(x+16)+' '+(floor-88)+' L '+(x+16)+' '+floor+' Z','#e8dbb7','#9b8059',1.1);
-      seg(c,x+5,floor-84,x+5,floor-8,'rgba(139,111,73,.22)',1);
-    }
-    wood(c,L,floor-70,R-L,7,'#d8c49b',14,1);
-    wood(c,L,floor-30,R-L,7,'#d8c49b',15,1);
-
-    // Pergola posts.
-    for(const x of [15,w-15]){
-      box(c,x-6,T,12,floor-T,2,'#a97c4e',INK);
-      seg(c,x-2,T,x-2,floor,'rgba(240,208,153,.5)',2);
-    }
-    wood(c,L,12,R-L,13,'#b78a53',16,2);
-    for(let i=0;i<110;i++){
-      const side=i%2;
-      const along=r();
-      let x:number,y:number;
-      if(i<45){x=L+along*(R-L);y=12+Math.sin(along*Math.PI)*18+(r()-.5)*25;}
-      else{x=(side?w-15:15)+(r()-.5)*35;y=20+along*(floor-35);}
-      leaf(c,x,y,10+r()*10,r()*6.28,['#6f8952','#849a5c','#9eaa68','#5f794b'][i%4]);
-      if(i%4===0)blossom(c,x+3,y+2,4+r()*2,i%3?'#dca08b':'#efd8ad');
-    }
-    // Flower beds.
-    for(let i=0;i<32;i++){
-      const x=L+r()*(R-L),y=floor-r()*12;
-      seg(c,x,y,x,y-15-r()*15,'#627d45',1.5);
-      leaf(c,x,y-5,12,-.7,'#789052');
-      blossom(c,x,y-20,4+r()*3,['#d9a07e','#e8d4a0','#c58c91','#f0e2bd','#a99bb0'][i%5]);
-    }
-    plant(c,35,floor+2,1.1,true);plant(c,w-35,floor+2,1.1,true);
-  }
-
-  // Floor.
-  if(theme==='garden'){
-    c.fillStyle='#9eaa70';c.fillRect(L,floor,R-L,B-floor);
-    for(let i=0;i<350;i++){
-      const x=L+r()*(R-L),y=floor+r()*(B-floor);
-      seg(c,x,y,x+2,y-4,i%2?'rgba(77,99,51,.3)':'rgba(225,220,157,.4)',1);
-    }
-    let row=0;
-    for(let y=floor+8;y<B;y+=32,row++){
-      for(let x=Math.floor(L/65)*65-(row%2)*30;x<R;x+=65){
-        c.beginPath();
-        c.moveTo(x+5,y+3);c.lineTo(x+53,y);c.lineTo(x+61,y+22);
-        c.lineTo(x+48,y+28);c.lineTo(x+3,y+25);c.closePath();
-        c.fillStyle=['#cdbb93','#d8c6a0','#c5b28c'][(row+Math.abs(Math.round(x/65)))%3];
-        c.fill();c.strokeStyle='rgba(111,96,65,.4)';c.lineWidth=1;c.stroke();
-        seg(c,x+9,y+6,x+45,y+4,'rgba(255,241,207,.45)',1.2);
-      }
-    }
-    wood(c,L,floor-5,R-L,9,'#a98250',19,1);
-  }else{
-    const ph=h<400?25:32;
-    let row=0;
-    for(let y=floor;y<B;y+=ph,row++){
-      const len=125+row*12;
-      for(let x=Math.floor(L/len)*len-(row%3)*43;x<R;x+=len){
-        const colors=['#c99b60','#d1a46a','#c49157','#d5aa70','#cb9e64'];
-        c.lineWidth=1;
-        wood(c,x,y,len,ph,colors[Math.floor(r()*colors.length)],row*17+Math.round(x)+100,0);
-        el(c,x+6,y+6,1.2,1.2,'rgba(91,58,33,.6)');
-        el(c,x+6,y+ph-6,1.2,1.2,'rgba(91,58,33,.6)');
-      }
-    }
-    c.fillStyle='rgba(91,57,34,.18)';c.fillRect(L,floor,R-L,7);
-    wood(c,L,floor-7,R-L,10,'#e5cfa3',21,1);
-    if(h>=400)drawRug(c,w/2,floor+(h-floor)*.57,Math.min(w*.43,175),Math.min(42,(h-floor)*.3),theme);
-  }
-
-  // Sunlight streaming diagonally through the room.
+  // Subtle braided radial texture
   c.save();
   c.beginPath();
-  c.moveTo(wx,wy);c.lineTo(wx+winW,wy);
-  c.lineTo(wx+winW+150,B);c.lineTo(wx-35,B);c.closePath();
-  c.fillStyle=theme==='fort'?'rgba(255,224,157,.07)':'rgba(255,239,181,.15)';c.fill();
-  c.beginPath();
-  c.moveTo(wx+12,wy+8);c.lineTo(wx+winW*.45,wy+8);
-  c.lineTo(wx+winW*.45+65,B);c.lineTo(wx-10,B);c.closePath();
-  c.fillStyle='rgba(255,246,207,.10)';c.fill();
+  c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  c.clip();
+  for (let a = 0; a < 48; a++) {
+    const ang = (a / 48) * Math.PI * 2;
+    c.beginPath();
+    c.moveTo(x + Math.cos(ang) * rx * 0.15, y + Math.sin(ang) * ry * 0.15);
+    c.lineTo(x + Math.cos(ang) * rx, y + Math.sin(ang) * ry);
+    c.strokeStyle = a % 2 === 0 ? 'rgba(255,248,232,.11)' : 'rgba(62,32,14,.09)';
+    c.lineWidth = 1.1;
+    c.stroke();
+  }
+  // Warm sunlight pool across the rug
+  const sun = c.createRadialGradient(x - rx * 0.15, y - ry * 0.2, 8, x, y, rx * 0.9);
+  sun.addColorStop(0, 'rgba(255,246,204,.22)');
+  sun.addColorStop(1, 'rgba(255,246,204,0)');
+  c.fillStyle = sun;
+  c.fillRect(x - rx, y - ry, rx * 2, ry * 2);
   c.restore();
-
-  const pat=paperPattern(c);
-  if(pat){c.fillStyle=pat;c.fillRect(L,T,R-L,B-T);}
+  c.restore();
 }
 
-export function drawBackground(c:Ctx,theme:string,w:number,h:number,t:number,ext:Ext={l:0,t:0,r:0,b:0}):void {
-  const m=c.getTransform();
-  const scale=Math.min(2,Math.max(.25,Math.abs(m.a)));
-  const L=-ext.l,T=-ext.t,W=w+ext.l+ext.r,H=h+ext.t+ext.b;
-  const key=[theme,w,h,L.toFixed(1),T.toFixed(1),W.toFixed(1),H.toFixed(1),scale.toFixed(2)].join(':');
-  let cached=cache.get(key);
-  if(!cached){
-    cached=document.createElement('canvas');
-    cached.width=Math.max(1,Math.ceil(W*scale));
-    cached.height=Math.max(1,Math.ceil(H*scale));
-    const b=cached.getContext('2d');
-    if(b){
-      b.setTransform(scale,0,0,scale,-L*scale,-T*scale);
-      paintBackground(b,theme,w,h,ext);
-      if(cache.size>=8){const first=cache.keys().next().value;if(first!==undefined)cache.delete(first);}
-      cache.set(key,cached);
-    }
-  }
+export function drawPetBowl(c: Ctx, x: number, y: number, scale = 1, pulse = 0): void {
   c.save();
-  c.drawImage(cached,L,T,W,H);
-  for(let i=0;i<22;i++){
-    const x=(i*71.3+Math.sin(t*.35+i)*13+w)%w;
-    const y=((i*43.7-t*(3+i%4))%(h+20)+h+20)%(h+20)-10;
-    const a=.25+.3*(.5+.5*Math.sin(t*1.3+i*2));
-    el(c,x,y,.8+(i%3)*.45,.8+(i%3)*.45,'rgba(255,248,216,'+a+')');
+  c.translate(x, y);
+  const s = scale * (1 + Math.sin(pulse * Math.PI) * 0.08);
+  c.scale(s, s);
+  softShadow(c, 0, 12, 38, 13, 0.3);
+
+  // Ceramic bowl outer body (3D trapezoid frustum)
+  c.beginPath();
+  c.moveTo(-28, -4);
+  c.lineTo(-34, 12);
+  c.quadraticCurveTo(0, 24, 34, 12);
+  c.lineTo(28, -4);
+  c.closePath();
+  const bodyG = c.createLinearGradient(-34, 0, 34, 0);
+  bodyG.addColorStop(0, '#c84b39');
+  bodyG.addColorStop(0.28, '#f0715b');
+  bodyG.addColorStop(0.55, '#e25943');
+  bodyG.addColorStop(1, '#962e21');
+  c.fillStyle = bodyG;
+  c.fill();
+  c.strokeStyle = 'rgba(72,20,14,.42)';
+  c.lineWidth = 1.4;
+  c.stroke();
+
+  // Ceramic glossy highlight stripe
+  c.beginPath();
+  c.ellipse(-15, 6, 4.5, 9, -0.18, 0, Math.PI * 2);
+  c.fillStyle = 'rgba(255,245,235,.32)';
+  c.fill();
+
+  // Little golden paw emblem on front of bowl
+  c.fillStyle = '#ffe59c';
+  c.beginPath();
+  c.ellipse(0, 9, 4.2, 3.2, 0, 0, Math.PI * 2);
+  c.fill();
+  for (const [px, py] of [[-4.5, 5], [-1.6, 3.6], [1.6, 3.6], [4.5, 5]]) {
+    c.beginPath();
+    c.arc(px, py, 1.5, 0, Math.PI * 2);
+    c.fill();
+  }
+
+  // Rim & inner dark recess
+  c.beginPath();
+  c.ellipse(0, -4, 28, 9.5, 0, 0, Math.PI * 2);
+  const rimG = c.createLinearGradient(-28, -4, 28, -4);
+  rimG.addColorStop(0, '#f5d9c6');
+  rimG.addColorStop(0.4, '#ffffff');
+  rimG.addColorStop(1, '#d4b39e');
+  c.fillStyle = rimG;
+  c.fill();
+  c.strokeStyle = 'rgba(92,38,24,.35)';
+  c.lineWidth = 1.2;
+  c.stroke();
+
+  c.beginPath();
+  c.ellipse(0, -3.5, 23, 6.8, 0, 0, Math.PI * 2);
+  c.fillStyle = '#733824';
+  c.fill();
+
+  // Mound of golden crunchy treats / fish kibbles inside
+  const kibbles: [number, number, number, string][] = [
+    [-11, -4, 4.5, '#d98838'], [-4, -6, 5, '#e89d46'], [4, -6, 5, '#d47f30'],
+    [11, -4, 4.2, '#e8a24b'], [-7, -2, 4.4, '#c46f26'], [0, -3, 5.2, '#f0ad56'],
+    [7, -2, 4.5, '#cf792d'], [-2, -7.5, 4.2, '#f5bd67'], [5, -7.2, 3.8, '#e3963f'],
+  ];
+  for (const [kx, ky, kr, kc] of kibbles) {
+    const kg = c.createRadialGradient(kx - 1.2, ky - 1.4, 0.5, kx, ky, kr);
+    kg.addColorStop(0, lighten(kc, 35));
+    kg.addColorStop(0.6, kc);
+    kg.addColorStop(1, darken(kc, 28));
+    c.beginPath();
+    c.ellipse(kx, ky, kr, kr * 0.72, 0.2, 0, Math.PI * 2);
+    c.fillStyle = kg;
+    c.fill();
   }
   c.restore();
+}
+
+export function drawRoomStage(
+  c: Ctx,
+  theme: string,
+  w: number,
+  h: number,
+  t: number,
+  bleed: Bleed = ZERO,
+  mode: 'home' | 'game' = 'home',
+  bowlPulse = 0,
+): void {
+  const L = -bleed.l, T = -bleed.t, W = w + bleed.l + bleed.r, H = h + bleed.t + bleed.b;
+  const isFort = theme === 'fort';
+  const isGarden = theme === 'garden';
+  const isRainbow = theme === 'rainbow';
+
+  // Horizon where back wall meets perspective hardwood floor
+  const floorY = mode === 'home' ? h * 0.655 : h * 0.77;
+  const sideInset = Math.min(w * 0.11, 56);
+
+  // 1. Back wall warm painted base
+  const wallTop = isFort ? '#2b2852' : isGarden ? '#f6efe0' : isRainbow ? '#fff1e8' : '#fcebd2';
+  const wallBot = isFort ? '#413970' : isGarden ? '#e7d9bc' : isRainbow ? '#f9d8cf' : '#ebd0a8';
+  const wallG = c.createLinearGradient(0, T, 0, floorY);
+  wallG.addColorStop(0, wallTop);
+  wallG.addColorStop(1, wallBot);
+  c.fillStyle = wallG;
+  c.fillRect(L, T, W, floorY - T + 4);
+
+  // Subtle wallpaper / plaster warmth
+  if (isFort) {
+    // Twinkling cozy night-fort fairy stars
+    const r = seeded(404);
+    for (let i = 0; i < 42; i++) {
+      const sx = L + r() * W;
+      const sy = T + r() * (floorY - T) * 0.7;
+      const tw = 0.45 + 0.55 * Math.sin(t * 2.2 + i * 1.7);
+      c.beginPath();
+      c.arc(sx, sy, 1.2 + r() * 2, 0, Math.PI * 2);
+      c.fillStyle = 'rgba(255,238,176,' + (tw * 0.7).toFixed(2) + ')';
+      c.fill();
+    }
+  } else {
+    // Soft vertical sunlit stripes on upper wall (classic cozy Pixar kitchen wall)
+    c.save();
+    for (let x = L - 20; x < L + W + 20; x += 36) {
+      c.fillStyle = isRainbow
+        ? 'rgba(255,180,196,.12)'
+        : isGarden
+          ? 'rgba(130,176,118,.09)'
+          : 'rgba(218,162,98,.085)';
+      c.fillRect(x, T, 18, floorY - T);
+    }
+    c.restore();
+  }
+
+  // Lower wainscoting / beadboard paneling for architectural 3D realism
+  const wainscotY = floorY - (mode === 'home' ? 115 : 88);
+  const wainscotColor = isFort ? '#393263' : isGarden ? '#dde5cc' : isRainbow ? '#f7e5dc' : '#f4e3c6';
+  const wainscotG = c.createLinearGradient(0, wainscotY, 0, floorY);
+  wainscotG.addColorStop(0, lighten(wainscotColor, 10));
+  wainscotG.addColorStop(1, darken(wainscotColor, 16));
+  c.fillStyle = wainscotG;
+  c.fillRect(L, wainscotY, W, floorY - wainscotY);
+
+  // Vertical beadboard grooves
+  for (let x = L; x < L + W; x += 22) {
+    c.fillStyle = 'rgba(72,42,18,.09)';
+    c.fillRect(x, wainscotY, 1.4, floorY - wainscotY);
+    c.fillStyle = 'rgba(255,252,244,.22)';
+    c.fillRect(x + 1.4, wainscotY, 1.2, floorY - wainscotY);
+  }
+  // Chair rail molding
+  const railG = c.createLinearGradient(0, wainscotY - 6, 0, wainscotY + 6);
+  railG.addColorStop(0, '#fff9ee');
+  railG.addColorStop(0.5, darken(wainscotColor, 8));
+  railG.addColorStop(1, 'rgba(65,38,18,.32)');
+  c.fillStyle = railG;
+  c.fillRect(L, wainscotY - 5, W, 10);
+
+  // 2. Angled 3D Left & Right Side Walls (gives real room depth like My Talking Tom!)
+  if (mode === 'home') {
+    const leftEdge = Math.max(L, -24);
+    const rightEdge = Math.min(L + W, w + 24);
+    const lx = sideInset;
+    const rx = w - sideInset;
+
+    // Left angled wall shadow
+    const lg = c.createLinearGradient(leftEdge, 0, lx, 0);
+    lg.addColorStop(0, 'rgba(54,30,14,.28)');
+    lg.addColorStop(0.7, 'rgba(54,30,14,.10)');
+    lg.addColorStop(1, 'rgba(54,30,14,.02)');
+    c.beginPath();
+    c.moveTo(L, T);
+    c.lineTo(lx, T);
+    c.lineTo(lx, floorY);
+    c.lineTo(L, floorY + 75);
+    c.closePath();
+    c.fillStyle = lg;
+    c.fill();
+
+    // Right angled wall shadow
+    const rg = c.createLinearGradient(rightEdge, 0, rx, 0);
+    rg.addColorStop(0, 'rgba(54,30,14,.30)');
+    rg.addColorStop(0.7, 'rgba(54,30,14,.10)');
+    rg.addColorStop(1, 'rgba(54,30,14,.02)');
+    c.beginPath();
+    c.moveTo(L + W, T);
+    c.lineTo(rx, T);
+    c.lineTo(rx, floorY);
+    c.lineTo(L + W, floorY + 75);
+    c.closePath();
+    c.fillStyle = rg;
+    c.fill();
+
+    // Subtle vertical corner crease lines
+    c.strokeStyle = 'rgba(72,42,18,.16)';
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.moveTo(lx, T); c.lineTo(lx, floorY);
+    c.moveTo(rx, T); c.lineTo(rx, floorY);
+    c.stroke();
+  }
+
+  // Baseboard molding + ambient occlusion
+  const baseH = 18;
+  const baseG = c.createLinearGradient(0, floorY - baseH, 0, floorY);
+  baseG.addColorStop(0, isFort ? '#564b8c' : '#fff8ec');
+  baseG.addColorStop(0.65, isFort ? '#40366e' : '#e6d3b5');
+  baseG.addColorStop(1, isFort ? '#2c254d' : '#c6ab86');
+  c.fillStyle = baseG;
+  c.fillRect(L, floorY - baseH, W, baseH);
+
+  // 3. Sunlit Window with Vibrant Outdoor Backyard View
+  const winW = mode === 'home' ? Math.min(w * 0.56, 238) : Math.min(w * 0.48, 210);
+  const winH = mode === 'home' ? Math.min(h * 0.25, 192) : Math.min(h * 0.23, 180);
+  const winX = w / 2 - winW / 2;
+  const winY = mode === 'home' ? Math.max(78, floorY - winH - 165) : 78;
+
+  drawSunlitWindow(c, winX, winY, winW, winH, theme, t);
+
+  // 4. Cozy Room Wall Decor (Ticking Wall Clock + Framed Cat Art on home stage)
+  if (mode === 'home') {
+    const clockX = Math.min(w - 44, winX + winW + 46);
+    const clockY = winY + 38;
+    if (clockX < w - 18) drawWallClock(c, clockX, clockY, 24, t);
+
+    const frameX = Math.max(44, winX - 48);
+    const frameY = winY + 44;
+    if (frameX > 18) drawWallFrame(c, frameX, frameY, 44, 54);
+  }
+
+  // 5. Perspective 3D Hardwood Floor Planks
+  const floorH = T + H - floorY;
+  const floorG = c.createLinearGradient(0, floorY, 0, T + H);
+  if (isFort) {
+    floorG.addColorStop(0, '#5a4337');
+    floorG.addColorStop(0.5, '#735645');
+    floorG.addColorStop(1, '#4c362c');
+  } else if (isGarden) {
+    floorG.addColorStop(0, '#b58451');
+    floorG.addColorStop(0.45, '#ca9860');
+    floorG.addColorStop(1, '#986a3d');
+  } else {
+    floorG.addColorStop(0, '#b87a42');
+    floorG.addColorStop(0.38, '#d49456');
+    floorG.addColorStop(0.82, '#c28044');
+    floorG.addColorStop(1, '#965d2c');
+  }
+  c.fillStyle = floorG;
+  c.fillRect(L, floorY, W, floorH);
+
+  // Perspective converging plank seams (vanishing point at center-top!)
+  const vx = w * 0.5;
+  const vy = floorY - h * 0.42;
+  c.save();
+  c.beginPath();
+  c.rect(L, floorY, W, floorH);
+  c.clip();
+
+  // Horizontal perspective plank rows (closer together near wall, wider near foreground)
+  const rowCount = 11;
+  const rowYs: number[] = [];
+  for (let i = 0; i <= rowCount; i++) {
+    const p = i / rowCount;
+    const ry = floorY + Math.pow(p, 1.55) * floorH;
+    rowYs.push(ry);
+  }
+
+  // Alternating warm plank tone variation
+  const rand = seeded(77);
+  for (let r = 0; r < rowCount; r++) {
+    const y0 = rowYs[r], y1 = rowYs[r + 1];
+    const cols = 7;
+    const offset = (r % 2) * 0.5;
+    for (let k = -cols; k <= cols; k++) {
+      const t0 = (k + offset) / 3.2;
+      const t1 = (k + 1 + offset) / 3.2;
+      const xTop0 = vx + t0 * (w * 0.42);
+      const xTop1 = vx + t1 * (w * 0.42);
+      const scale0 = (y0 - vy) / (floorY - vy);
+      const scale1 = (y1 - vy) / (floorY - vy);
+      const p0x = vx + (xTop0 - vx) * scale0;
+      const p1x = vx + (xTop1 - vx) * scale0;
+      const p2x = vx + (xTop1 - vx) * scale1;
+      const p3x = vx + (xTop0 - vx) * scale1;
+      const shade = (rand() - 0.5) * 20;
+      c.beginPath();
+      c.moveTo(p0x, y0);
+      c.lineTo(p1x, y0);
+      c.lineTo(p2x, y1);
+      c.lineTo(p3x, y1);
+      c.closePath();
+      c.fillStyle = shade > 0
+        ? 'rgba(255,232,192,' + (shade * 0.006).toFixed(3) + ')'
+        : 'rgba(68,32,10,' + (-shade * 0.006).toFixed(3) + ')';
+      c.fill();
+      c.strokeStyle = 'rgba(66,33,12,.22)';
+      c.lineWidth = 1.1;
+      c.stroke();
+    }
+  }
+
+  // Specular sunlit window reflection glow on the hardwood floor
+  if (!isFort) {
+    const sheen = c.createRadialGradient(w * 0.5, floorY + floorH * 0.25, 16, w * 0.5, floorY + floorH * 0.35, w * 0.65);
+    sheen.addColorStop(0, 'rgba(255,244,205,.32)');
+    sheen.addColorStop(0.55, 'rgba(255,234,178,.11)');
+    sheen.addColorStop(1, 'rgba(255,234,178,0)');
+    c.fillStyle = sheen;
+    c.fillRect(L, floorY, W, floorH);
+  }
+
+  // Ambient occlusion shadow right along the wall/floor baseboard seam
+  const ao = c.createLinearGradient(0, floorY, 0, floorY + 26);
+  ao.addColorStop(0, 'rgba(42,20,8,.34)');
+  ao.addColorStop(1, 'rgba(42,20,8,0)');
+  c.fillStyle = ao;
+  c.fillRect(L, floorY, W, 26);
+  c.restore();
+
+  // 6. Volumetric Sunbeams streaming diagonally from the window
+  if (!isFort) {
+    c.save();
+    const beamG = c.createLinearGradient(winX + winW * 0.3, winY, w * 0.65, floorY + 130);
+    beamG.addColorStop(0, 'rgba(255,248,214,.22)');
+    beamG.addColorStop(0.55, 'rgba(255,243,198,.09)');
+    beamG.addColorStop(1, 'rgba(255,243,198,0)');
+    c.fillStyle = beamG;
+    c.beginPath();
+    c.moveTo(winX + 12, winY + 12);
+    c.lineTo(winX + winW - 10, winY + 12);
+    c.lineTo(w * 0.92, floorY + 170);
+    c.lineTo(w * 0.14, floorY + 170);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  // 7. Home-Stage 3D Furniture (Sideboard Counter, Potted Plant, Cozy Rug, Pet Bowl)
+  if (mode === 'home') {
+    // Wooden kitchen sideboard/counter tucked on the left-back wall
+    const counterW = Math.min(130, w * 0.32);
+    const counterH = 74;
+    const counterX = Math.max(8, sideInset - 14);
+    const counterY = floorY - counterH + 14;
+    drawSideboard(c, counterX, counterY, counterW, counterH, theme);
+
+    // Lush potted house plant on the right-back corner
+    const plantX = Math.min(w - 36, w - sideInset + 4);
+    drawPottedPlant(c, plantX, floorY + 10, t);
+
+    // Cozy woven rug right in the center of the room where Cinnamon stands
+    drawRug(c, w * 0.5, floorY + Math.min(92, floorH * 0.34), Math.min(168, w * 0.42), Math.min(44, floorH * 0.16), theme);
+
+    // Interactive ceramic pet food bowl filled with golden treats
+    const bowlPos = petBowlPos(w, h);
+    drawPetBowl(c, bowlPos.x, bowlPos.y, 1, bowlPulse);
+  } else {
+    // Subtle rug on gameplay floor
+    drawRug(c, w * 0.5, floorY + 56, 170, 32, theme);
+  }
+
+  // Soft cinematic edge vignette so the center stage pops warmly
+  const vig = c.createRadialGradient(w * 0.5, h * 0.46, Math.min(w, h) * 0.35, w * 0.5, h * 0.5, Math.max(w, h) * 0.85);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, isFort ? 'rgba(14,10,32,.38)' : 'rgba(56,28,10,.20)');
+  c.fillStyle = vig;
+  c.fillRect(L, T, W, H);
+}
+
+export function petBowlPos(w: number, h: number): { x: number; y: number } {
+  return { x: w * 0.21, y: h * 0.755 };
+}
+
+function drawSunlitWindow(c: Ctx, x: number, y: number, w: number, h: number, theme: string, t: number): void {
+  c.save();
+  const isFort = theme === 'fort';
+  const isGarden = theme === 'garden';
+  const isRainbow = theme === 'rainbow';
+  // Drop shadow behind window frame
+  c.fillStyle = 'rgba(54,28,10,.18)';
+  c.beginPath();
+  c.roundRect(x - 6, y - 4, w + 16, h + 18, 12);
+  c.fill();
+
+  // Outdoor backyard scene clipped inside window pane
+  c.save();
+  c.beginPath();
+  c.roundRect(x, y, w, h, 8);
+  c.clip();
+
+  const sky = c.createLinearGradient(x, y, x, y + h);
+  if (isFort) {
+    sky.addColorStop(0, '#171c45');
+    sky.addColorStop(0.6, '#2e3875');
+    sky.addColorStop(1, '#585c99');
+  } else {
+    sky.addColorStop(0, '#58b7f5');
+    sky.addColorStop(0.55, '#9edbff');
+    sky.addColorStop(1, '#fff1c7');
+  }
+  c.fillStyle = sky;
+  c.fillRect(x, y, w, h);
+
+  // Glowing sun or crescent moon
+  const orbX = x + w * 0.74;
+  const orbY = y + h * 0.26;
+  const orbG = c.createRadialGradient(orbX, orbY, 4, orbX, orbY, 44);
+  orbG.addColorStop(0, isFort ? '#fff8d4' : '#fffbe0');
+  orbG.addColorStop(0.4, isFort ? 'rgba(255,244,196,.5)' : 'rgba(255,232,140,.65)');
+  orbG.addColorStop(1, 'rgba(255,232,140,0)');
+  c.fillStyle = orbG;
+  c.beginPath();
+  c.arc(orbX, orbY, 44, 0, Math.PI * 2);
+  c.fill();
+
+  c.beginPath();
+  c.arc(orbX, orbY, 16, 0, Math.PI * 2);
+  c.fillStyle = isFort ? '#fff4c4' : '#ffe885';
+  c.fill();
+
+  // Fluffy drifting clouds
+  const drift = Math.sin(t * 0.25) * 10;
+  drawCloudPuff(c, x + w * 0.28 + drift, y + h * 0.28, 18, isFort ? 'rgba(200,210,255,.35)' : 'rgba(255,255,255,.9)');
+  drawCloudPuff(c, x + w * 0.54 - drift * 0.6, y + h * 0.4, 13, isFort ? 'rgba(200,210,255,.25)' : 'rgba(255,255,255,.8)');
+
+  // Rolling sunlit backyard hills
+  c.beginPath();
+  c.moveTo(x - 10, y + h + 10);
+  c.quadraticCurveTo(x + w * 0.3, y + h * 0.62, x + w * 0.62, y + h * 0.78);
+  c.quadraticCurveTo(x + w * 0.85, y + h * 0.66, x + w + 10, y + h * 0.82);
+  c.lineTo(x + w + 10, y + h + 10);
+  c.closePath();
+  c.fillStyle = isFort ? '#284552' : '#7ac261';
+  c.fill();
+
+  c.beginPath();
+  c.moveTo(x - 10, y + h + 10);
+  c.quadraticCurveTo(x + w * 0.45, y + h * 0.74, x + w + 10, y + h * 0.84);
+  c.lineTo(x + w + 10, y + h + 10);
+  c.closePath();
+  c.fillStyle = isFort ? '#1f3642' : '#5aa648';
+  c.fill();
+
+  // Backyard wooden fence posts & sunlit foliage bush
+  for (let fx = x + 8; fx < x + w; fx += 18) {
+    c.fillStyle = isFort ? '#4a4f66' : '#f2e6cf';
+    c.fillRect(fx, y + h - 26, 8, 28);
+  }
+  const sway = Math.sin(t * 1.6) * 2.5;
+  c.fillStyle = isFort ? '#1b3d3a' : '#4a913d';
+  c.beginPath();
+  c.arc(x + 14 + sway, y + h - 18, 22, 0, Math.PI * 2);
+  c.arc(x + w - 12 - sway, y + h - 20, 24, 0, Math.PI * 2);
+  c.fill();
+
+  // Window pane glossy glass reflection diagonal
+  c.fillStyle = 'rgba(255,255,255,.16)';
+  c.beginPath();
+  c.moveTo(x + 18, y);
+  c.lineTo(x + 54, y);
+  c.lineTo(x + 10, y + h);
+  c.lineTo(x - 20, y + h);
+  c.closePath();
+  c.fill();
+  c.restore();
+
+  // 3D sculpted white/cream wooden window mullions & outer frame
+  c.strokeStyle = '#fff9ee';
+  c.lineWidth = 10;
+  c.beginPath();
+  c.roundRect(x, y, w, h, 8);
+  c.stroke();
+
+  c.strokeStyle = 'rgba(84,48,22,.32)';
+  c.lineWidth = 1.6;
+  c.beginPath();
+  c.roundRect(x - 5, y - 5, w + 10, h + 10, 10);
+  c.stroke();
+
+  // Crossbar mullions
+  c.fillStyle = '#fff8eb';
+  c.fillRect(x + w / 2 - 4, y, 8, h);
+  c.fillRect(x, y + h * 0.52 - 4, w, 8);
+  c.fillStyle = 'rgba(84,48,22,.16)';
+  c.fillRect(x + w / 2 + 3, y, 1.5, h);
+  c.fillRect(x, y + h * 0.52 + 3, w, 1.5);
+
+  // Chunky 3D window sill
+  wood(c, x - 14, y + h + 1, w + 28, 13, '#f2e4cc', 9, 4);
+
+  // Cozy warm fabric curtains framing left & right edges
+  const curtainCol = isFort ? '#6d5ca8' : isGarden ? '#6ea678' : isRainbow ? '#ec7d96' : '#d96e52';
+  for (const side of [-1, 1]) {
+    const cx = side === -1 ? x - 8 : x + w + 8;
+    c.beginPath();
+    c.moveTo(cx, y - 8);
+    c.lineTo(cx - side * 28, y - 8);
+    c.quadraticCurveTo(cx - side * 14, y + h * 0.45, cx - side * 26, y + h + 14);
+    c.lineTo(cx + side * 6, y + h + 14);
+    c.closePath();
+    const cg = c.createLinearGradient(cx - 24, y, cx + 24, y);
+    cg.addColorStop(0, darken(curtainCol, 20));
+    cg.addColorStop(0.5, lighten(curtainCol, 14));
+    cg.addColorStop(1, darken(curtainCol, 26));
+    c.fillStyle = cg;
+    c.fill();
+    c.strokeStyle = 'rgba(72,32,16,.24)';
+    c.lineWidth = 1.1;
+    c.stroke();
+  }
+  // Curtain rod
+  wood(c, x - 20, y - 13, w + 40, 7, '#a86b3a', 11, 3);
+  c.restore();
+}
+
+function drawCloudPuff(c: Ctx, x: number, y: number, r: number, color: string): void {
+  c.fillStyle = color;
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.arc(x - r * 0.85, y + r * 0.25, r * 0.72, 0, Math.PI * 2);
+  c.arc(x + r * 0.85, y + r * 0.2, r * 0.76, 0, Math.PI * 2);
+  c.fill();
+}
+
+function drawSideboard(c: Ctx, x: number, y: number, w: number, h: number, theme: string): void {
+  c.save();
+  softShadow(c, x + w * 0.5, y + h + 2, w * 0.54, 10, 0.25);
+  const cabCol = theme === 'fort' ? '#584e82' : theme === 'rainbow' ? '#e8938b' : theme === 'garden' ? '#7b9c6e' : '#659684';
+  const g = c.createLinearGradient(x, y, x + w, y + h);
+  g.addColorStop(0, lighten(cabCol, 16));
+  g.addColorStop(0.6, cabCol);
+  g.addColorStop(1, darken(cabCol, 24));
+  c.beginPath();
+  c.roundRect(x + 4, y + 10, w - 8, h - 10, 5);
+  c.fillStyle = g;
+  c.fill();
+  c.strokeStyle = 'rgba(48,32,20,.38)';
+  c.lineWidth = 1.3;
+  c.stroke();
+
+  // Two cabinet doors with brass knobs
+  const dw = (w - 22) / 2;
+  for (let i = 0; i < 2; i++) {
+    const dx = x + 9 + i * (dw + 4);
+    c.beginPath();
+    c.roundRect(dx, y + 18, dw, h - 26, 3);
+    c.strokeStyle = 'rgba(255,244,224,.32)';
+    c.lineWidth = 1.4;
+    c.stroke();
+    // Brass knob
+    const kx = i === 0 ? dx + dw - 8 : dx + 8;
+    const kg = c.createRadialGradient(kx - 1, y + h * 0.52 - 1, 0.5, kx, y + h * 0.52, 4);
+    kg.addColorStop(0, '#fff7cc');
+    kg.addColorStop(0.6, '#e6b85c');
+    kg.addColorStop(1, '#8c6120');
+    c.beginPath();
+    c.arc(kx, y + h * 0.52, 3.6, 0, Math.PI * 2);
+    c.fillStyle = kg;
+    c.fill();
+  }
+  // 3D wooden countertop
+  wood(c, x, y, w, 13, '#d49553', 5, 4);
+
+  // Cute glass cookie/treat jar sitting on top of the counter
+  const jx = x + w * 0.65, jy = y - 14;
+  c.beginPath();
+  c.roundRect(jx - 11, jy - 8, 22, 22, 7);
+  c.fillStyle = 'rgba(255,250,240,.65)';
+  c.fill();
+  c.strokeStyle = 'rgba(130,108,88,.45)';
+  c.lineWidth = 1.2;
+  c.stroke();
+  c.fillStyle = '#d9893d';
+  c.beginPath();
+  c.arc(jx - 3, jy + 7, 4, 0, Math.PI * 2);
+  c.arc(jx + 4, jy + 8, 4, 0, Math.PI * 2);
+  c.arc(jx, jy + 2, 4, 0, Math.PI * 2);
+  c.fill();
+  wood(c, jx - 9, jy - 13, 18, 6, '#b8763e', 3, 2);
+  c.restore();
+}
+
+function drawPottedPlant(c: Ctx, x: number, y: number, t: number): void {
+  c.save();
+  softShadow(c, x, y + 6, 24, 8, 0.26);
+  const sway = Math.sin(t * 1.4) * 3;
+  // Lush leaves
+  const leaves: [number, number, number, number, string][] = [
+    [-16, -42, -0.55, 22, '#3d8242'],
+    [16, -44, 0.5, 22, '#4a944d'],
+    [-22, -26, -0.95, 18, '#4f9e51'],
+    [20, -28, 0.9, 18, '#3b7d3f'],
+    [0, -52, 0.04, 24, '#5cb35c'],
+  ];
+  for (const [lx, ly, ang, len, col] of leaves) {
+    c.save();
+    c.translate(x, y - 16);
+    c.rotate(ang + sway * 0.012);
+    const lg = c.createLinearGradient(0, 0, lx, ly);
+    lg.addColorStop(0, darken(col, 16));
+    lg.addColorStop(0.6, col);
+    lg.addColorStop(1, lighten(col, 24));
+    c.beginPath();
+    c.ellipse(0, -len, 9, len, 0, 0, Math.PI * 2);
+    c.fillStyle = lg;
+    c.fill();
+    c.strokeStyle = 'rgba(255,255,230,.25)';
+    c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(0, -3);
+    c.lineTo(0, -len * 1.7);
+    c.stroke();
+    c.restore();
+  }
+  // Terracotta pot
+  c.beginPath();
+  c.moveTo(x - 16, y - 20);
+  c.lineTo(x + 16, y - 20);
+  c.lineTo(x + 12, y + 6);
+  c.lineTo(x - 12, y + 6);
+  c.closePath();
+  const pg = c.createLinearGradient(x - 16, y, x + 16, y);
+  pg.addColorStop(0, '#a85132');
+  pg.addColorStop(0.35, '#df7952');
+  pg.addColorStop(1, '#8c3d22');
+  c.fillStyle = pg;
+  c.fill();
+  c.beginPath();
+  c.roundRect(x - 19, y - 24, 38, 7, 3);
+  c.fillStyle = pg;
+  c.fill();
+  c.restore();
+}
+
+function drawWallClock(c: Ctx, x: number, y: number, r: number, t: number): void {
+  c.save();
+  softShadow(c, x + 2, y + 4, r, r, 0.22);
+  const rim = c.createLinearGradient(x - r, y - r, x + r, y + r);
+  rim.addColorStop(0, '#e8b36d');
+  rim.addColorStop(0.5, '#b87639');
+  rim.addColorStop(1, '#78451b');
+  c.beginPath();
+  c.arc(x, y, r, 0, Math.PI * 2);
+  c.fillStyle = rim;
+  c.fill();
+
+  const face = c.createRadialGradient(x - 4, y - 4, 2, x, y, r - 4);
+  face.addColorStop(0, '#fffdf7');
+  face.addColorStop(1, '#f0e2c8');
+  c.beginPath();
+  c.arc(x, y, r - 4, 0, Math.PI * 2);
+  c.fillStyle = face;
+  c.fill();
+
+  // Hour ticks
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    c.beginPath();
+    c.moveTo(x + Math.cos(a) * (r - 9), y + Math.sin(a) * (r - 9));
+    c.lineTo(x + Math.cos(a) * (r - 6), y + Math.sin(a) * (r - 6));
+    c.strokeStyle = '#6b472a';
+    c.lineWidth = i % 3 === 0 ? 1.8 : 1;
+    c.stroke();
+  }
+  // Animated hands
+  c.strokeStyle = '#4a2e19';
+  c.lineCap = 'round';
+  c.lineWidth = 2.2;
+  c.beginPath();
+  c.moveTo(x, y);
+  c.lineTo(x + Math.cos(-1.1) * (r * 0.42), y + Math.sin(-1.1) * (r * 0.42));
+  c.stroke();
+  c.lineWidth = 1.6;
+  c.beginPath();
+  c.moveTo(x, y);
+  c.lineTo(x + Math.cos(t * 0.12 - 0.5) * (r * 0.62), y + Math.sin(t * 0.12 - 0.5) * (r * 0.62));
+  c.stroke();
+  c.beginPath();
+  c.arc(x, y, 2.4, 0, Math.PI * 2);
+  c.fillStyle = '#d96b38';
+  c.fill();
+  c.restore();
+}
+
+function drawWallFrame(c: Ctx, x: number, y: number, w: number, h: number): void {
+  c.save();
+  c.fillStyle = 'rgba(54,28,10,.18)';
+  c.beginPath();
+  c.roundRect(x - w / 2 + 2, y - h / 2 + 4, w, h, 6);
+  c.fill();
+  wood(c, x - w / 2, y - h / 2, w, h, '#c28344', 19, 5);
+  c.fillStyle = '#fff9ee';
+  c.fillRect(x - w / 2 + 5, y - h / 2 + 5, w - 10, h - 10);
+  // Cute mini paw print art inside frame
+  c.fillStyle = '#e58742';
+  c.beginPath();
+  c.ellipse(x, y + 6, 7, 5.5, 0, 0, Math.PI * 2);
+  c.fill();
+  for (const [px, py] of [[-7, -3], [-2.5, -7], [2.5, -7], [7, -3]]) {
+    c.beginPath();
+    c.arc(x + px, y + py, 2.6, 0, Math.PI * 2);
+    c.fill();
+  }
+  c.restore();
+}
+
+export function lighten(hex: string, amount: number): string {
+  return shiftHex(hex, amount);
+}
+
+export function darken(hex: string, amount: number): string {
+  return shiftHex(hex, -amount);
+}
+
+function shiftHex(hex: string, delta: number): string {
+  const clean = hex.replace('#', '');
+  if (clean.length !== 6) return hex;
+  const n = parseInt(clean, 16);
+  const r = Math.max(0, Math.min(255, ((n >> 16) & 255) + delta));
+  const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + delta));
+  const b = Math.max(0, Math.min(255, (n & 255) + delta));
+  return '#' + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
 }

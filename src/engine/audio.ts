@@ -1,67 +1,60 @@
-export type Sound = 'bounce' | 'pillow' | 'trampoline' | 'flutter' | 'collect' | 'pop' | 'meow' | 'purr' | 'squeak' | 'victory' | 'unlock' | 'soft';
+export type Sound =
+  | 'bounce' | 'pillow' | 'trampoline' | 'flutter' | 'collect'
+  | 'pop' | 'meow' | 'purr' | 'squeak' | 'unlock' | 'victory' | 'soft'
+  | 'chomp' | 'giggle';
+
+type ToneOpts = { end?: number; type?: OscillatorType; delay?: number; volume?: number; vibrato?: number };
 
 export class AudioEngine {
   private ctx: AudioContext | null = null;
-  private master: GainNode | null = null;
   enabled: boolean;
 
-  constructor(enabled = true) { this.enabled = enabled; }
+  constructor(enabled = true) {
+    this.enabled = enabled;
+  }
+
+  setEnabled(on: boolean): void {
+    this.enabled = on;
+  }
 
   unlock(): void {
-    if (!this.enabled) return;
-    try {
-      if (!this.ctx) {
-        const AC = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-        if (!AC) return;
-        this.ctx = new AC();
-        this.master = this.ctx.createGain();
-        this.master.gain.value = .32;
-        this.master.connect(this.ctx.destination);
-      }
-      if (this.ctx.state === 'suspended') void this.ctx.resume().catch(() => {});
-    } catch {
-      // Audio is optional on devices without Web Audio support.
+    if (!this.enabled || typeof window === 'undefined') return;
+    const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctor) return;
+    if (!this.ctx) {
+      try { this.ctx = new Ctor(); } catch { return; }
+    }
+    if (this.ctx.state === 'suspended') {
+      void this.ctx.resume().catch(() => {});
     }
   }
 
-  setEnabled(enabled: boolean): void {
-    this.enabled = enabled;
-    if (this.master && this.ctx) this.master.gain.setTargetAtTime(enabled ? .32 : 0, this.ctx.currentTime, .015);
-    if (enabled) this.unlock();
-  }
-
-  private tone(freq: number, duration: number, options: {
-    delay?: number; end?: number; type?: OscillatorType; volume?: number; vibrato?: number;
-  } = {}): void {
-    if (!this.enabled || !this.ctx || !this.master) return;
-    const c = this.ctx;
-    const start = c.currentTime + (options.delay ?? 0);
-    const osc = c.createOscillator();
-    const gain = c.createGain();
-    osc.type = options.type ?? 'sine';
-    osc.frequency.setValueAtTime(freq, start);
-    if (options.end) osc.frequency.exponentialRampToValueAtTime(options.end, start + duration);
-    const volume = options.volume ?? .16;
-    gain.gain.setValueAtTime(.0001, start);
-    gain.gain.exponentialRampToValueAtTime(volume, start + Math.min(.025, duration / 4));
-    gain.gain.exponentialRampToValueAtTime(.0001, start + duration);
-    osc.connect(gain); gain.connect(this.master);
-    let lfo: OscillatorNode | null = null;
-    if (options.vibrato) {
-      lfo = c.createOscillator();
-      const depth = c.createGain();
-      lfo.frequency.value = options.vibrato;
-      depth.gain.value = options.vibrato > 20 ? volume * .65 : freq * .035;
-      if (options.vibrato > 20) {
-        lfo.connect(depth); depth.connect(gain.gain);
-      } else {
-        lfo.connect(depth); depth.connect(osc.frequency);
-      }
-      lfo.start(start); lfo.stop(start + duration + .03);
+  private tone(freq: number, dur: number, opts: ToneOpts = {}): void {
+    if (!this.enabled || !this.ctx) return;
+    const now = this.ctx.currentTime + (opts.delay ?? 0);
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = opts.type ?? 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    if (opts.end !== undefined) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, opts.end), now + dur);
     }
-    osc.start(start);
-    osc.stop(start + duration + .04);
-    osc.onended = () => { osc.disconnect(); gain.disconnect(); lfo?.disconnect(); };
+    if (opts.vibrato) {
+      const lfo = this.ctx.createOscillator();
+      const lfoGain = this.ctx.createGain();
+      lfo.frequency.setValueAtTime(opts.vibrato, now);
+      lfoGain.gain.setValueAtTime(freq * 0.045, now);
+      lfo.connect(lfoGain).connect(osc.frequency);
+      lfo.start(now);
+      lfo.stop(now + dur + 0.02);
+    }
+    const vol = opts.volume ?? 0.12;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol, now + 0.018);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(gain).connect(this.ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
   }
 
   private marimba(freq: number, delay = 0, volume = .16): void {
@@ -92,11 +85,21 @@ export class AudioEngine {
         this.tone(650,.1,{end:180,volume:.2});
         this.tone(1100,.16,{delay:.04,volume:.05}); break;
       case 'meow':
-        this.tone(480,.16,{end:760,type:'triangle',volume:.1,vibrato:7});
-        this.tone(760,.32,{delay:.13,end:430,type:'triangle',volume:.1,vibrato:7}); break;
+        this.tone(510,.16,{end:790,type:'triangle',volume:.11,vibrato:7});
+        this.tone(790,.32,{delay:.13,end:450,type:'triangle',volume:.11,vibrato:7}); break;
       case 'purr':
-        this.tone(115,.85,{type:'triangle',volume:.09,vibrato:27});
-        this.tone(230,.7,{delay:.05,volume:.035,vibrato:27}); break;
+        this.tone(112,.9,{type:'triangle',volume:.1,vibrato:26});
+        this.tone(224,.75,{delay:.05,volume:.04,vibrato:26}); break;
+      case 'giggle':
+        this.tone(540,.11,{end:780,type:'triangle',volume:.1});
+        this.tone(620,.11,{delay:.12,end:900,type:'triangle',volume:.1});
+        this.tone(700,.16,{delay:.24,end:1040,type:'triangle',volume:.11}); break;
+      case 'chomp':
+        this.tone(290,.09,{end:130,type:'triangle',volume:.14});
+        this.tone(350,.09,{delay:.14,end:150,type:'triangle',volume:.13});
+        this.tone(320,.1,{delay:.28,end:140,type:'triangle',volume:.12});
+        this.marimba(659.25,.4,.1);
+        this.marimba(880,.5,.11); break;
       case 'squeak':
         this.tone(850,.12,{end:1250,volume:.1});
         this.tone(1200,.16,{delay:.12,end:800,volume:.09}); break;
